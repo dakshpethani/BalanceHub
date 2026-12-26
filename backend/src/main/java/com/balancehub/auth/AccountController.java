@@ -46,7 +46,7 @@ class AccountController {
         return email == null ? null : email.strip().toLowerCase(Locale.ROOT);
     }
 
-    private static void checkPassword(String password) {
+    static void checkPassword(String password) {
         if (password.codePointCount(0,password.length()) < 12 ||
                 password.getBytes(StandardCharsets.UTF_8).length > 72)
             throw new Failure(400, "VALIDATION_ERROR");
@@ -56,13 +56,14 @@ class AccountController {
     @ResponseStatus(HttpStatus.CREATED)
     Accounts.User register(@Valid @RequestBody Registration form, HttpServletRequest request) {
         checkPassword(form.password());
+        if (!SmtpDelivery.mailbox(form.email())) throw new Failure(400,"INVALID_EMAIL");
         return accounts.register(request.getRemoteAddr(),form.email(),form.displayName(),form.password());
     }
 
     @PostMapping("/auth/login")
     Grant login(@Valid @RequestBody Login form, HttpServletRequest request, HttpServletResponse response) {
         checkPassword(form.password());
-        return grant(sessions.start(accounts.login(request.getRemoteAddr(),form.email(),form.password())),response);
+        return grant(accounts.login(request.getRemoteAddr(),form.email(),form.password()),response);
     }
 
     @PostMapping("/auth/refresh")
@@ -81,7 +82,7 @@ class AccountController {
 
     private Grant grant(Sessions.Session session, HttpServletResponse response) {
         var user = accounts.profile(session.user()).user();
-        String access = tokens.issue(user.id());
+        String access = tokens.issue(user.id(),session.family());
         cookie(response,session.value(),Duration.between(Instant.now(),session.expiry()));
         return new Grant(access,"Bearer",Tokens.TTL,user);
     }

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, getJson } from "./api/client";
+import { AccountActions } from "./AccountActions";
 import { InstallHelp } from "./Pwa";
 import { login, logout, profile, type User } from "./api/session";
 
@@ -166,6 +167,17 @@ export function Account({ user }: { user: User | null }) {
           {register ? "Already registered? Sign in" : "Create an account"}
         </Link>
       )}
+      {(user?.verificationRequired ||
+        import.meta.env.VITE_ACCOUNT_EMAIL === "true" ||
+        import.meta.env.VITE_LOCAL_INBOX === "true") &&
+        !register && (
+          <AccountActions
+            key={user?.id ?? "guest"}
+            signedIn={!!user}
+            verified={!!me.data?.emailVerified}
+            refresh={() => void me.refetch()}
+          />
+        )}
       {user && <InstallHelp />}
     </section>
   );

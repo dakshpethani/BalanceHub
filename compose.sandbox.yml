@@ -53,7 +53,9 @@ services:
       migrate: {condition: service_completed_successfully}
     networks: [database, web]
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: prod,local-inbox
+      BALANCEHUB_REQUIREVERIFICATION: "true"
+      BALANCEHUB_INBOXDIRECTORY: /tmp/balancehub-inbox
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/balancehub
       SPRING_DATASOURCE_USERNAME: balancehub_app
       SPRING_DATASOURCE_PASSWORD: ${BH_TEST_APP:?}
@@ -67,7 +69,10 @@ services:
     cap_drop: [ALL]
     read_only: true
     tmpfs: [/tmp]
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_LOCAL_INBOX: "true"
     depends_on:
       api: {condition: service_healthy}
     networks: [web]

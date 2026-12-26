@@ -311,3 +311,29 @@ The audit combines source review and local automation. It does not establish pro
 The owner approved a public initial snapshot on main using the configured Git identity. Created [dakshpethani/BalanceHub](https://github.com/dakshpethani/BalanceHub) and configured origin after confirming the remote had no refs. Git was already initialized locally. Reviewed 135 staged paths, including the empty secret placeholders in .env.example. Local credentials, backups, dependency directories, test artifacts and build output remain excluded. Added .gitattributes and set the Maven shell wrapper to executable with LF endings.
 
 This session is repository initialization only. Earlier no-remote and untracked-file notes are historical. No development branch, application changes, service restart or database operation. No tests rerun for this metadata-only change. Verify the published branch with git status -sb and git ls-remote origin refs/heads/main. Pending account recovery, email verification and CI work await a separate request.
+
+## 2026-12-26 · Account recovery development branch
+
+Implemented sandbox password recovery and email verification on feature/account-recovery. V11 adds challenges and verification status. Auth now checks live session families and reset revokes existing sessions. Added account screens, disposable inbox configuration, security tests and browser coverage. No real email, live migration, service restart, commit or push. The preserved database remains on V10.
+
+Changed the auth controllers, accounts, token and security classes, runtime guard, V11 SQL, Java tests, frontend account/session files and Playwright spec, sandbox Compose, frontend Dockerfile, smoke script, README and technical specifications.
+
+Maven -Dbrowser=true verify passed 31 tests with zero skips, failures or errors, including the Edge runner (10 browser cases passed). Restore verified 21 public tables and six triggers. All six performance targets passed. Frontend format:check and verify passed including lint, 21 unit tests, type checking and build. Test-PrivateStack.ps1 -Build passed V11, private networking, role, refresh and synthetic inbox checks. Production email and live V10 upgrade were intentionally untested.
+
+Next, review production delivery and recovery abuse controls before enabling any external transport. Keep local-inbox restricted to disposable tests. Do not start this branch against V10. Obtain separate approval and rehearse backup and restore before any persistent migration.
+
+## 2026-12-26 · Mandatory verification and SMTP development
+
+Local feature/account-recovery now supports opt-in SMTP delivery and verification for all accounts before application access in SMTP mode. V12 adds shared PostgreSQL throttles for request and confirmation attempts. The frontend gates access and the private test stack exercises verification with synthetic addresses. The owner requested local changes only pending real mail testing. No real email, credentials, persistent database operations, commit, push or deployment. The existing database stays on V10.
+
+Updated backend mail dependencies, auth, verification policy, security filter, runtime guard, V12 SQL, integration and mail tests, environment template, frontend account/session/navigation, Docker build, Edge test, sandbox Compose and smoke script, README and specifications. The initial migration draft failed the startup guard due to a direct DELETE grant. Replaced it on fresh disposable fixtures with a restricted cleanup function. The first loopback SMTP test used incorrect line endings. Fixed the fixture and reran it.
+
+Maven -Dbrowser=true verify passed 34 tests with no skips or failures, including the browser runner (10 Edge cases passed). Restore verified 22 tables and six triggers. All six performance checks passed. A subsequent targeted AccountDeliveryTest run passed all three mail tests including the added loopback STARTTLS refusal case. Frontend format:check and verify passed lint, 21 tests, type checking and build. Test-PrivateStack.ps1 -Build passed V12, restricted role, network isolation, unverified 403, verification, financial reads, refresh and local recovery delivery. No real provider or successful SMTP TLS exchange tested.
+
+Next, arrange an approved mail provider, sender and controlled recipient for a disposable V12 delivery test following DEPLOYMENT.md. Check SMTP egress, actual receipt, delivery failures and proxy IP handling. Review the in-memory queue and support for users without inbox access. Do not point this branch at V10. Persistent migration requires separate approval and a fresh backup and restore rehearsal.
+
+## 2026-12-26 · End-of-day checkpoint
+
+All remaining work is pending. The owner requested a local commit on feature/account-recovery. Publication and persistent changes remain deferred. See [the pending checklist](ROADMAP.md#pending-work). Updated ROADMAP.md, PROJECT_STATUS.md, HANDOFF.md and this log. Reviewed the branch contents and empty SMTP placeholders. No tests rerun for this documentation and Git checkpoint. The verification results and limitations above still apply.
+
+Next, arrange an approved sender and controlled recipient for an SMTP test on disposable V12 PostgreSQL. Follow DEPLOYMENT.md. Keep the existing V10 instance and services untouched.

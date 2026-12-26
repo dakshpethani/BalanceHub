@@ -1,5 +1,13 @@
 # Test strategy and definition of done
 
+## 2026-12-26 · Verification and recovery
+
+The disposable private stack enables balancehub.require-verification with local-inbox and verifies a 403 before confirming a synthetic code, then checks authenticated reads. The Edge recovery case simulates the policy flag in browser responses. Java integration checks actual authorization and concurrent limits. Mail tests validate message construction, address restrictions and profile conflicts without contacting a provider.
+
+## 2026-12-26 · Account recovery development branch
+
+From backend run .\mvnw.cmd -B -ntp '-Dbrowser=true' verify with Docker and Edge available. The runner enables local-inbox and VITE_LOCAL_INBOX, and passes a per-run ignored inbox path to Playwright. The browser signs in, verifies, signs out, resets and signs in again. scripts/Test-PrivateStack.ps1 -Build checks Docker sandbox delivery without printing codes. Never point these tests at the preserved database.
+
 **BalanceHub: Collaborative Expense Management System**
 
 Budget regression coverage includes ₹500 personal spending, a ₹400 share on a ₹1,000 purchase, a payer with zero allocation, a ₹200 share paid by a friend, tracked and untracked bills, approval alerts, pending, cancelled, rejected, disputed and reversed shares, partial and full settlements and bilateral browser totals. Assert original-month attribution and unchanged wallet and ledger outcomes.

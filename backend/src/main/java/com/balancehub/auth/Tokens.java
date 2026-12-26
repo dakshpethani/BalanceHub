@@ -26,10 +26,10 @@ public class Tokens {
         verifier = new MACVerifier(key);
     }
 
-    String issue(UUID user) {
+    String issue(UUID user,UUID family) {
         Instant now = Instant.now();
         var claims = new JWTClaimsSet.Builder().issuer("balancehub").audience("balancehub-api")
-                .subject(user.toString()).issueTime(Date.from(now))
+                .subject(user.toString()).claim("sid",family.toString()).issueTime(Date.from(now))
                 .expirationTime(Date.from(now.plusSeconds(TTL))).build();
         var jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
         try {
@@ -40,7 +40,9 @@ public class Tokens {
         }
     }
 
-    public UUID verify(String token) {
+    public record Identity(UUID user, UUID family) {}
+
+    public Identity verify(String token) {
         try {
             SignedJWT jwt = SignedJWT.parse(token);
             if (!JWSAlgorithm.HS256.equals(jwt.getHeader().getAlgorithm()) || !jwt.verify(verifier)) return null;
@@ -48,7 +50,9 @@ public class Tokens {
             if (!"balancehub".equals(claims.getIssuer()) || !claims.getAudience().contains("balancehub-api")
                     || claims.getExpirationTime() == null || !claims.getExpirationTime().after(new Date())
                     || claims.getSubject() == null) return null;
-            return UUID.fromString(claims.getSubject());
+            String family=claims.getStringClaim("sid");
+            if (family==null) return null;
+            return new Identity(UUID.fromString(claims.getSubject()), UUID.fromString(family));
         } catch (ParseException | JOSEException | IllegalArgumentException ignored) {
             return null;
         }

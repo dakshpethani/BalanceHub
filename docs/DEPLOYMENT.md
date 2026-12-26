@@ -1,5 +1,13 @@
 # Deployment and DevOps plan
 
+## 2026-12-26 · Verification and recovery
+
+Keep smtp-inbox disabled until approved for a controlled test. Use a disposable V12 database and an approved sender and recipient. Set BH_SMTP_HOST, BH_SMTP_USER, BH_SMTP_PASSWORD and BH_SMTP_FROM in the backend environment only. Select smtp-inbox alongside the normal runtime profile. Never combine with local-inbox. Build the frontend with VITE_ACCOUNT_EMAIL=true and VITE_LOCAL_INBOX=false. No mail credentials go into Vite.
+
+SMTP submission requires outbound TCP 587, authenticated STARTTLS and server identity checks. Connect, read and write timeouts are five seconds each. Check hosting egress and provider policies before rollout. One in-memory worker accepts 64 waiting jobs per instance. Restart loses queued requests and failed deliveries need a fresh request. No durable retry service is configured.
+
+Before rollout, test receipt, delivery delays, invalid credentials, expired codes, existing accounts, access before and after verification, and password reset session revocation. Ensure existing users can access their registered inboxes. Plan support for inaccessible addresses before requiring verification. Never enable synthetic delivery to bypass verification.
+
 **BalanceHub: Collaborative Expense Management System**
 
 For private local Docker preparation see [the Compose overlay runbook](LOCAL_DEV_DOCKER.md). It is configuration-validated only. The independent sandbox is the runtime verification target.

@@ -1,5 +1,13 @@
 # PostgreSQL data model and migration plan
 
+## 2026-12-26 · Verification and recovery
+
+V12 adds account_rate_limits keyed by a SHA-256 digest of the purpose/address or operation/IP. PostgreSQL atomically advances attempts within a fixed 15-minute window. Expired rows are pruned in batches of at most 32 on limit checks. These records are independent of account challenges and the ledger.
+
+## 2026-12-26 · Account recovery development branch
+
+V11 adds nullable users.email_verified_at and account_challenges keyed by (user_id, purpose). VERIFY and RESET each keep one unique SHA-256 digest, expiration and consumption timestamp per user. Resending replaces the previous digest. Existing users remain unverified. No financial rows change. Apply only to disposable databases.
+
 **BalanceHub: Collaborative Expense Management System**
 
 V9 and V10 have been applied locally after isolated rehearsal. Existing records retain OTHER and UNSPECIFIED defaults. Only planning limits, plan activation and membership state get new mutable grants. Settlement decision columns are writable alongside existing status fields. All new objects belong to balancehub_migration.

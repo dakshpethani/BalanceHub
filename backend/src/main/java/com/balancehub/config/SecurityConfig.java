@@ -2,6 +2,8 @@ package com.balancehub.config;
 
 import com.balancehub.auth.Problems;
 import com.balancehub.auth.Tokens;
+import com.balancehub.auth.VerificationPolicy;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
@@ -22,7 +24,7 @@ import tools.jackson.databind.ObjectMapper;
 @Configuration
 class SecurityConfig {
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, Tokens tokens, ObjectMapper json,
+    SecurityFilterChain securityFilterChain(HttpSecurity http, Tokens tokens, VerificationPolicy policy, ObjectMapper json, org.springframework.jdbc.core.JdbcTemplate db,
             @Value("${BALANCE_HUB_ALLOWED_ORIGINS}") Set<String> origins) throws Exception {
         if (origins.isEmpty() || origins.contains("*") || origins.contains("null"))
             throw new IllegalArgumentException("Explicit origins required");
@@ -47,9 +49,21 @@ class SecurityConfig {
                     throws ServletException, IOException {
                 String header = req.getHeader("Authorization");
                 if (header != null && header.startsWith("Bearer ")) {
-                    UUID user = tokens.verify(header.substring(7));
-                    if (user != null) SecurityContextHolder.getContext().setAuthentication(
-                            UsernamePasswordAuthenticationToken.authenticated(user,null,List.of()));
+                    var identity = tokens.verify(header.substring(7));
+                    if (identity != null) {
+                        Boolean verified=db.queryForObject("""
+                            SELECT bool_or(u.email_verified_at IS NOT NULL) FROM refresh_sessions r JOIN users u ON u.id=r.user_id
+                                WHERE r.user_id=? AND r.family_id=? AND r.revoked_at IS NULL
+                                  AND r.expires_at>now() AND u.status='ACTIVE'
+                            """,Boolean.class,identity.user(),identity.family());
+                        if (verified!=null) {
+                            var authorities=verified || !policy.required()
+                                ? List.of(new SimpleGrantedAuthority("APP_ACCESS"))
+                                : List.<SimpleGrantedAuthority>of();
+                            SecurityContextHolder.getContext().setAuthentication(
+                                UsernamePasswordAuthenticationToken.authenticated(identity.user(),null,authorities));
+                        }
+                    }
                 }
                 chain.doFilter(req,res);
             }
@@ -58,13 +72,13 @@ class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(bearer, AnonymousAuthenticationFilter.class)
                 // Auth POSTs use the origin + custom header policy. Other writes require bearer tokens.
-                .csrf(csrf -> csrf.ignoringRequestMatchers(issueWrites).ignoringRequestMatchers(plan, auth, me, inbox+"/*/read",inbox+"/read-all", pairs + "/**", expenses,
+                .csrf(csrf -> csrf.ignoringRequestMatchers(issueWrites).ignoringRequestMatchers(plan, auth, me, me+"/verification", me+"/verification/confirm", inbox+"/*/read",inbox+"/read-all", pairs + "/**", expenses,
                         transactions,payments,payments+"/*/confirm",payments+"/*/dispute",payments+"/*/reject",payments+"/*/cancel",
                         shares+"approve",shares+"reject",shares+"cancel"))
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((req,res,ex) -> {
                             boolean account = req.getRequestURI().equals(plan) || req.getRequestURI().equals(inbox) || req.getRequestURI().startsWith(inbox+"/") || req.getRequestURI().startsWith(issues) || req.getRequestURI().startsWith(disputes)
-                                    || req.getRequestURI().startsWith(corrections) || req.getRequestURI().equals(me) || req.getRequestURI().equals(pairs)
+                                    || req.getRequestURI().startsWith(corrections) || req.getRequestURI().startsWith(me+"/verification") || req.getRequestURI().equals(me) || req.getRequestURI().equals(pairs)
                                     || req.getRequestURI().equals(wallet) || req.getRequestURI().equals(transactions) || req.getRequestURI().equals(payments) || req.getRequestURI().startsWith(payments+"/")
                                     || req.getRequestURI().equals(dashboard) || req.getRequestURI().equals(activity)
                                     || req.getRequestURI().startsWith(pairs + "/")
@@ -80,26 +94,27 @@ class SecurityConfig {
                             return new AuthorizationDecision(origin != null && origins.contains(origin)
                                     && "1".equals(req.getHeader("X-BalanceHub")));
                         })
-                        .requestMatchers(HttpMethod.GET,plan).authenticated()
-                        .requestMatchers(HttpMethod.POST,plan).authenticated()
-                        .requestMatchers(HttpMethod.GET,wallet,transactions).authenticated()
-                        .requestMatchers(HttpMethod.POST,transactions).authenticated()
-                        .requestMatchers(HttpMethod.GET,issues+"*/disputes",issues+"*/corrections").authenticated()
-                        .requestMatchers(HttpMethod.POST,issueWrites).authenticated()
-                        .requestMatchers(HttpMethod.GET,inbox,inbox+"/unread-count").authenticated()
-                        .requestMatchers(HttpMethod.PATCH,inbox+"/*/read").authenticated()
-                        .requestMatchers(HttpMethod.POST,inbox+"/read-all").authenticated()
+                        .requestMatchers(HttpMethod.GET,plan).hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.POST,plan).hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.GET,wallet,transactions).hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.POST,transactions).hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.GET,issues+"*/disputes",issues+"*/corrections").hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.POST,issueWrites).hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.GET,inbox,inbox+"/unread-count").hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.PATCH,inbox+"/*/read").hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.POST,inbox+"/read-all").hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.POST,me+"/verification",me+"/verification/confirm").authenticated()
                         .requestMatchers(HttpMethod.GET,me).authenticated()
                         .requestMatchers(HttpMethod.PATCH,me).authenticated()
-                        .requestMatchers(HttpMethod.GET,pairs,pairs+"/*").authenticated()
-                        .requestMatchers(HttpMethod.GET,expenses,expenses+"/*").authenticated()
-                        .requestMatchers(HttpMethod.GET,payments,payments+"/*").authenticated()
+                        .requestMatchers(HttpMethod.GET,pairs,pairs+"/*").hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.GET,expenses,expenses+"/*").hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.GET,payments,payments+"/*").hasAuthority("APP_ACCESS")
                         .requestMatchers(HttpMethod.POST,payments,payments+"/*/confirm",payments+"/*/dispute",payments+"/*/reject",
-                                payments+"/*/cancel").authenticated()
-                        .requestMatchers(HttpMethod.GET,dashboard,activity,pairs+"/*/balance",pairs+"/*/activity").authenticated()
-                        .requestMatchers(HttpMethod.POST,expenses,shares+"approve",shares+"reject",shares+"cancel").authenticated()
+                                payments+"/*/cancel").hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.GET,dashboard,activity,pairs+"/*/balance",pairs+"/*/activity").hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.POST,expenses,shares+"approve",shares+"reject",shares+"cancel").hasAuthority("APP_ACCESS")
                         .requestMatchers(HttpMethod.POST,pairs+"/requests",pairs+"/*/accept",pairs+"/*/reject",
-                                pairs+"/*/cancel",pairs+"/*/remove").authenticated()
+                                pairs+"/*/cancel",pairs+"/*/remove").hasAuthority("APP_ACCESS")
                         .anyRequest().denyAll())
                 .build();
     }

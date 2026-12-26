@@ -2,6 +2,10 @@
 
 **BalanceHub: Collaborative Expense Management System**
 
+## 2026-12-26 · Account recovery development branch
+
+VITE_LOCAL_INBOX=true enables synthetic delivery instructions. VITE_ACCOUNT_EMAIL=true enables recovery in mail builds. An unverified session with verificationRequired sees the account page in place of financial routes, including on direct navigation. Users enter the latest code manually. Verification refreshes the profile. Reset returns to sign-in without granting a session. Keep codes out of URLs and web storage.
+
 The v4 service worker includes /budget in the public offline shell route list. No personal report or API response is cached. Disputed rejections display as Disputed in the history list and detail view.
 
 The authenticated Budget route presents tracked spend, projected daily budget, allowance and pending payments. It includes category limits, low-funds settings, scheduled review, group invitations and month/date/category reporting. CSV exports only filtered rows. The expense picker supports group selection and percentage previews. The dashboard retains compact receipt actions. Dispute reasons and optional references belong on payment detail and entry screens.

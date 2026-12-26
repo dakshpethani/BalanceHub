@@ -1,5 +1,39 @@
 # Development roadmap
 
+## Pending work
+
+Recorded 2026-12-26. Unchecked items remain open. Optional enhancements are outside the committed release scope.
+
+### Account security and rollout
+
+- [ ] Configure an approved SMTP test provider and verify TLS, delivery, verification and password reset with a controlled recipient on disposable V12.
+- [ ] Handle delivery failures, retries and queue loss. Review proxy IP throttling and support for users without inbox access.
+- [ ] Obtain approval, take a fresh backup, rehearse restoration and apply V11 and V12 to the existing V10 database. Confirm grants and smoke-test the API.
+- [ ] Publish the local feature branch only after approval.
+
+### Application development
+
+- [ ] Extend group administration, financial analytics and reports.
+- [ ] Profile and optimize large transaction histories.
+- [ ] Add opt-in push notifications and automated expired-session cleanup.
+- [ ] Complete privacy and account management controls, accessibility review and physical mobile device testing.
+
+### Infrastructure and release
+
+- [ ] Schedule the persistent private-network switch separately from the tested disposable Docker stack.
+- [ ] Phase 7. GitHub Actions, branch checks, Trivy scans and GHCR publication.
+- [ ] Phases 8–9. Approved Vercel and Render rollout, automated deployment and rollback.
+- [ ] Phases 10–11. Minikube, Argo CD, Prometheus, Grafana, logging, alerts and independent security review.
+- [ ] Phase 12. Approved six-person pilot, feedback fixes and final project documentation.
+
+### Optional enhancements
+
+- [ ] Consider weighted splits, debt simplification, advanced reminders, WebSocket updates and expanded financial exports.
+
+## 2026-12-26 · Account recovery development branch
+
+MP-019 includes an optional SMTP adapter and mandatory verification for all accounts in SMTP mode. Provider testing, persistent migration, release and privacy review remain open.
+
 **BalanceHub: Collaborative Expense Management System**
 
 Phases 1–6 have reached the local synthetic milestone. V10 is also applied to the existing local database. Keep synthetic tests disposable. Phase 7 is next on authorization. See [status](PROJECT_STATUS.md) for checks and limits.

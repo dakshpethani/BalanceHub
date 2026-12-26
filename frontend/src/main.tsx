@@ -185,6 +185,20 @@ function App() {
     heading.current?.focus();
     window.scrollTo(0, 0);
   }, [pathname, title]);
+  if (user?.verificationRequired && !user.emailVerified)
+    return (
+      <main id="content">
+        <h1>Verify your email</h1>
+        <p>
+          Verify your address to access balances, connections and financial
+          activity.
+        </p>
+        {!online && <p role="alert">Reconnect to verify your email.</p>}
+        <fieldset className="app-content" disabled={!online}>
+          <Account key={user.id} user={user} />
+        </fieldset>
+      </main>
+    );
   return (
     <>
       <a href="#content" className="skip-link">

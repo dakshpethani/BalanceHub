@@ -2,6 +2,10 @@
 
 **BalanceHub: Collaborative Expense Management System**
 
+## 2026-12-26 · Account recovery development branch
+
+Owner approved the following access policy. When real email delivery is enabled, all accounts including existing accounts must verify before accessing financial features. Sign-in, sign-out, refresh, account profile, recovery and verification remain available. Unverified sessions cannot access connections, notifications, activity or financial endpoints. Verification unlocks the current session on the next request. Password reset does not verify an address. No external email, existing database migration or deployment is authorized by this change.
+
 2026-12-26 · Owner clarified that budget utilization follows personal allocations. Supersede earlier gross spending rules for planning. Use the original expense date for recognized allocations. Keep existing manual cash-out treatment, historical notifications, actual wallet flows and shared ledger calculations.
 
 2026-12-26 · Owner approved Phases 3–6 with disposable PostgreSQL only. Preserve V8 and the original running services. One pooled wallet uses manual cash or bank labels. An allowance is a projection. Calendar months use Asia/Kolkata. Reserve planned costs once from the lower of tracked funds and remaining budget. Use largest remainder for percentage splits. Require review before recording a recurring draft.

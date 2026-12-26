@@ -1,5 +1,9 @@
 # Product requirements
 
+## 2026-12-26 · Verification and recovery
+
+When real email delivery is enabled, all accounts including existing accounts must verify before accessing financial features. Sign-in, sign-out, refresh, account profile, recovery and verification remain available. Unverified sessions cannot access connections, notifications, activity or financial endpoints. Verification unlocks the current session on the next request. Password reset does not verify an address.
+
 **BalanceHub: Collaborative Expense Management System**
 
 Phases 3–6 implement the approved scope on a disposable V10 stack. See PROJECT_STATUS for tested paths. Persistent groups are owner-led and invite-only. Percentage splits become exact paise. Budget and recurring controls are personal. Reports reflect tracked cash movement. Manual payment disputes reject the record without creating a refund.

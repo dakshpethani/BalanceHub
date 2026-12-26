@@ -1,5 +1,9 @@
 # BalanceHub: Collaborative Expense Management System
 
+## 2026-12-26 · Account recovery development branch
+
+This branch requires Flyway V12. Use only disposable tests described in docs/TESTING.md. Keep the existing local V10 database and API on their current version. The sandbox uses a synthetic inbox. The optional SMTP adapter has no configured provider. See docs/DEPLOYMENT.md before testing it.
+
 BalanceHub helps students, roommates, friends and families track personal funds, share expenses and reconcile payments made elsewhere. The receiver confirms receipt manually. BalanceHub neither moves money nor verifies bank balances. See the [feature audit](docs/PROJECT_STATUS.md) and [phase order](docs/ROADMAP.md).
 
 ## Running Phases 3–6 locally

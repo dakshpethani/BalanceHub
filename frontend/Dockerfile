@@ -3,6 +3,8 @@ WORKDIR /source
 COPY package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
+ARG VITE_LOCAL_INBOX=false
+ARG VITE_ACCOUNT_EMAIL=false
 RUN npm run build
 
 FROM nginx:alpine

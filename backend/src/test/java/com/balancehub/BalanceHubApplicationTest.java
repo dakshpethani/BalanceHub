@@ -20,7 +20,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Testcontainers
-@ActiveProfiles("test")
+@ActiveProfiles({"test","local-inbox"})
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
 class BalanceHubApplicationTest {
@@ -34,6 +34,9 @@ class BalanceHubApplicationTest {
         return new JdbcTemplate(new org.springframework.jdbc.datasource.DriverManagerDataSource(
                 postgres.getJdbcUrl(),postgres.getUsername(),postgres.getPassword()));
     }
+
+    private static volatile boolean requireVerification;
+    private static final java.nio.file.Path INBOX=java.nio.file.Path.of("target","inbox-"+java.util.UUID.randomUUID()).toAbsolutePath();
 
     @DynamicPropertySource
     static synchronized void database(DynamicPropertyRegistry properties) throws Exception {
@@ -49,6 +52,8 @@ class BalanceHubApplicationTest {
         }
         byte[] key = new byte[32];
         new java.security.SecureRandom().nextBytes(key);
+        properties.add("balancehub.require-verification",()->requireVerification);
+        properties.add("balancehub.inbox-directory",INBOX::toString);
         properties.add("BALANCE_HUB_JWT_SECRET", () -> java.util.Base64.getEncoder().encodeToString(key));
         properties.add("spring.datasource.url", postgres::getJdbcUrl);
         properties.add("spring.datasource.username", ()->"balancehub_app");
@@ -130,6 +135,8 @@ class BalanceHubApplicationTest {
                 .redirectOutput(new java.io.File("target/browser-test.log"));
         process.environment().put("BALANCEHUB_API_TARGET","http://127.0.0.1:" + port);
         process.environment().put("BALANCEHUB_ISOLATED_TEST","true");
+        process.environment().put("BALANCEHUB_TEST_INBOX",INBOX.toString());
+        process.environment().put("VITE_LOCAL_INBOX","true");
         assertThat(process.start().waitFor()).as("See target/browser-test.log").isZero();
     }
 
@@ -191,6 +198,85 @@ class BalanceHubApplicationTest {
         assertThat(call("auth/refresh","",second,ORIGIN).statusCode()).isEqualTo(401);
         db.update("update users set status='DEACTIVATED' where email='demo@example.test'");
         assertThat(call("users/me",null,bearer,ORIGIN).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void accountRecovery(@Autowired tools.jackson.databind.ObjectMapper json) throws Exception {
+        requireVerification=true;
+        try {
+            checkRecovery(json);
+        } finally {
+            requireVerification=false;
+        }
+    }
+
+    private void checkRecovery(tools.jackson.databind.ObjectMapper json) throws Exception {
+        String email="recover@example.test", loginBody=LOGIN.replace("demo@example.test",email);
+        String verify="users/me/verification", request="auth/recovery/request", confirm="auth/recovery/confirm";
+        String address=json.writeValueAsString(java.util.Map.of("email",email));
+        assertThat(call(request,address,null,"https://other.example").statusCode()).isEqualTo(403);
+        assertThat(call(request,address,null,ORIGIN).statusCode()).isEqualTo(204);
+        assertThat(call("auth/register",loginBody.replace("{","{\"displayName\":\"Recovery\","),null,ORIGIN).statusCode()).isEqualTo(201);
+        var login=call("auth/login",loginBody,null,ORIGIN);
+        String bearer="Bearer "+json.readTree(login.body()).get("accessToken").asString();
+        assertThat(json.readTree(login.body()).at("/user/verificationRequired").asBoolean()).isTrue();
+        assertThat(call("users/me",null,bearer,ORIGIN).statusCode()).isEqualTo(200);
+        for (String route : java.util.List.of("wallet","dashboard","expenses","planning","notifications","connections","settlements"))
+            assertThat(call(route,null,bearer,ORIGIN).statusCode()).as(route).isEqualTo(403);
+        assertThat(call("wallet/transactions","{}",bearer,ORIGIN).statusCode()).isEqualTo(403);
+        assertThat(call(verify,"{}",null,ORIGIN).statusCode()).isEqualTo(401);
+        assertThat(call(verify,"{}",bearer,ORIGIN).statusCode()).isEqualTo(204);
+        String code=java.nio.file.Files.readString(INBOX.resolve("verify-"+email));
+        String verification=json.writeValueAsString(java.util.Map.of("code",code));
+        String other=loginBody.replace("recover@","different@");
+        assertThat(call("auth/register",other.replace("{","{\"displayName\":\"Different\","),null,ORIGIN).statusCode()).isEqualTo(201);
+        String outsider="Bearer "+json.readTree(call("auth/login",other,null,ORIGIN).body()).get("accessToken").asString();
+        assertThat(call(verify+"/confirm",verification,outsider,ORIGIN).statusCode()).isEqualTo(400);
+        assertThat(call(confirm,json.writeValueAsString(java.util.Map.of("code",code,"password","changed-test-password")),null,ORIGIN).statusCode()).isEqualTo(400);
+        assertThat(call(verify+"/confirm",verification,bearer,ORIGIN).statusCode()).isEqualTo(204);
+        assertThat(call(verify+"/confirm",verification,bearer,ORIGIN).statusCode()).isEqualTo(400);
+        assertThat(json.readTree(call("users/me",null,bearer,ORIGIN).body()).get("emailVerified").asBoolean()).isTrue();
+        assertThat(call("wallet",null,bearer,ORIGIN).statusCode()).isEqualTo(200);
+        assertThat(call("wallet",null,outsider,ORIGIN).statusCode()).isEqualTo(403);
+        var file=INBOX.resolve("reset-"+email);
+        String prior=null;
+        for(int i=0;i<3;i++){
+            assertThat(call(request,address,null,ORIGIN).statusCode()).isEqualTo(204);
+            if(prior!=null) assertThat(call(confirm,prior,null,ORIGIN).statusCode()).isEqualTo(400);
+            prior=json.writeValueAsString(java.util.Map.of("code",java.nio.file.Files.readString(file),"password","changed-test-password"));
+            if(i==0){
+                fixtureAdmin().update("UPDATE account_challenges SET expires_at=now() WHERE user_id=(SELECT id FROM users WHERE email=?)",email);
+                assertThat(call(confirm,prior,null,ORIGIN).statusCode()).isEqualTo(400);
+            }
+        }
+        assertThat(call(request,address,null,ORIGIN).statusCode()).isEqualTo(429);
+        String reset=prior;
+        assertThat(call(confirm,reset.replace("changed-test-password","weak"),null,ORIGIN).statusCode()).isEqualTo(400);
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            java.util.concurrent.Callable<Integer> submit=()->call(confirm,reset,null,ORIGIN).statusCode();
+            var a=pool.submit(submit);
+            var b=pool.submit(submit);
+            assertThat(java.util.List.of(a.get(),b.get())).containsExactlyInAnyOrder(204,400);
+        }
+        assertThat(call("users/me",null,bearer,ORIGIN).statusCode()).isEqualTo(401);
+        assertThat(call("auth/refresh","{}",cookie(login),ORIGIN).statusCode()).isEqualTo(401);
+        assertThat(call("auth/login",loginBody,null,ORIGIN).statusCode()).isEqualTo(401);
+        assertThat(call("auth/login",loginBody.replace("synthetic","changed"),null,ORIGIN).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void sharedRecoveryThrottle() throws Exception {
+        String request="auth/recovery/request", body="{\"email\":\"throttle@example.test\"}";
+        String expired="a".repeat(64);
+        fixtureAdmin().update("INSERT INTO account_rate_limits VALUES (?,now()-interval '1 hour',4)",expired);
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(6)){
+            java.util.List<java.util.concurrent.Future<Integer>> replies=new java.util.ArrayList<>();
+            for(int i=0;i<6;i++) replies.add(pool.submit(()->call(request,body,null,ORIGIN).statusCode()));
+            java.util.List<Integer> statuses=new java.util.ArrayList<>();
+            for(var reply:replies) statuses.add(reply.get());
+            assertThat(statuses).containsExactlyInAnyOrder(204,204,204,204,429,429);
+        }
+        assertThat(fixtureAdmin().queryForObject("SELECT count(*) FROM account_rate_limits WHERE key_hash=?",Integer.class,expired)).isZero();
     }
 
     @Test

@@ -1,5 +1,20 @@
 # REST API contract (v1 and proposals)
 
+## 2026-12-26 · Account recovery development branch
+
+Registration, login and refresh user objects and GET/PATCH /users/me profiles include booleans emailVerified and verificationRequired. When real email delivery is enabled, all accounts including existing accounts must verify before accessing financial features. Sign-in, sign-out, refresh, account profile, recovery and verification remain available. Unverified sessions cannot access connections, notifications, activity or financial endpoints. Verification unlocks the current session on the next request. Password reset does not verify an address. Protected application requests from an authenticated unverified user return 403 when verificationRequired is true. Access JWTs require a sid matching a live session family. Older tokens without sid require refresh or sign-in.
+
+Either local-inbox or smtp-inbox adds these POST routes under /api/v1. Success returns 204 without a code or new session.
+
+| Route | Body | Authorization |
+| --- | --- | --- |
+| /auth/recovery/request | {email} | Trusted Origin and X-BalanceHub header. Same response for unknown addresses. |
+| /auth/recovery/confirm | {code,password} | Same origin checks and registration password policy |
+| /users/me/verification | Empty | Bearer |
+| /users/me/verification/confirm | {code} | Bearer matching the challenge owner |
+
+Invalid, used, superseded, expired or mismatched codes return 400. Throttling returns 429. Local delivery failures or a full SMTP queue return 503. SMTP request acceptance returns 204 regardless of account existence or later transport failure.
+
 **BalanceHub: Collaborative Expense Management System**
 
 Activity and per-connection activity include SETTLEMENT_DISPUTED for both participants, including when filtered by type. A dispute remains a terminal REJECTED settlement with disputed=true. The activity event status is DISPUTED. Monthly planning lists templates from their start month onwards. A template never reserves cash.
@@ -59,7 +74,7 @@ Implemented in MP-005. All four auth POSTs require an exact allowed Origin and X
 | POST /auth/refresh (cookie) | empty -> same login response | Rotate/revoke token family on reuse; enforce CSRF. |
 | POST /auth/logout (cookie) | empty -> 204 | Revoke session, expire cookie; may accept expired access token if valid refresh cookie. |
 | GET /users/me | {id,email,displayName,createdAt} | Only authenticated owner. |
-| PATCH /users/me | {displayName} -> profile | Email changes/password reset not MVP; no mass assignment. |
+| PATCH /users/me | {displayName} -> profile | Email changes and password resets excluded from profile PATCH; no mass assignment. |
 
 ## Connections
 
