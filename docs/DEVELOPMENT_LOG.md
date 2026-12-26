@@ -1,0 +1,313 @@
+# Development log — append dated entries
+
+**BalanceHub: Collaborative Expense Management System**
+
+Use chronological entries, newest at bottom. Capture actual work, including partial progress, errors and decisions; do not rewrite earlier entries to hide failures. If past evidence was wrong, append correction and update status. Keep logs concise; never paste .env, DB credentials, token, real users' emails/expenses or raw sensitive logs.
+
+## 2026-12-25 — Documentation baseline
+
+- Task: planning before MP-001.
+- Goal: project context persisted across new Codex sessions; original PG use case and Docker DB requirement recorded.
+- Created documentation: AGENTS.md, README.md and product, business rules, architecture, database, API, UI, security, Docker, test, deployment, roadmap, decisions, status and handoff specifications.
+- Decisions: see DECISIONS.md; most architecture/consent/stack choices proposed defaults, not owner approvals.
+- Evidence: specifications prepared. No application implementation, Docker/DB startup, migration, tests, repository access or deployment verified.
+- Next: MP-001 in owner's actual BalanceHub project; then MP-002 Docker setup.
+
+## 2026-12-25 — Owner-selected name
+
+- Owner selected **BalanceHub** as the project name.
+- Updated all applicable project paths, Java package/class names, database/role/container/volume/network names, environment-variable identifiers and documentation references.
+- Retained existing MP- roadmap task identifiers for session continuity and preserved scope and functional specifications.
+- Existing project folder, running containers, database records, and source code were not accessed or changed. If already created, follow the safe rename guidance in LOCAL_DEV_DOCKER.md.
+- Next: MP-001, then MP-002.
+
+## Entry template (copy and append, delete this placeholder only if replaced with an equivalent template)
+
+### YYYY-MM-DD HH:mm (Asia/Kolkata) — MP-XXX: task description
+- Working directory / branch / commit (if observed):
+- Owner request/decision:
+- Changed files:
+- Implementation and key behavior:
+- Verification commands and results:
+- Bugs or blockers:
+- Remaining work / next exact task:
+- Status/handoff updated:
+
+## 2026-12-25 — MP-001 and MP-002
+
+MP-001 verified at C:\Users\DELL\BalanceHub. Git status showed main without commits and untracked AGENTS.md, README.md and docs/. git remote returned no entries. git log failed because main has no commits. Reviewed 16 Markdown files under docs. Empty backend, frontend, database and scripts directories. No prior root environment or Compose files.
+
+Added .gitignore, .env.example, docker-compose.yml and local ignored .env. Updated README.md, docs/LOCAL_DEV_DOCKER.md, PROJECT_STATUS.md, HANDOFF.md and DEVELOPMENT_LOG.md. PostgreSQL only. No schema changes.
+
+git check-ignore -v .env matched .gitignore line 1. Initial Docker pipe unavailable. docker desktop start --detach succeeded and docker info reported 29.8.1. Compose v5.5.1. No matching BalanceHub containers or volumes or listener on 5433 observed. docker compose --env-file .env.example config --quiet exited 0 with a process-only dummy password. docker compose config --quiet exited 1 with blank local POSTGRES_PASSWORD. No startup, health, authenticated SQL or application tests run.
+
+MP-002 blocked pending owner entry of POSTGRES_PASSWORD in ignored .env outside chat. Next run docker compose config --quiet. Recheck existing container, port and volume before docker compose up -d --wait postgres. Check docker compose ps and inspect the persistent balancehub_data mount (usually balancehub_balancehub_data). Verify authenticated TCP psql with current_database(), current_user and server version. Preserve any existing data. Stop after MP-002.
+
+## 2026-12-25 — MP-002 port change
+
+MP-001 verified. C:\Users\DELL\BalanceHub remains on main without commits. Owner reserved the previous host ports for another project. The earlier listener check did not establish availability. Only BalanceHub was changed.
+
+Updated docker-compose.yml, .env.example, README.md and docs/{DATABASE,DECISIONS,LOCAL_DEV_DOCKER,BalanceHub_Development_Handbook,PROJECT_STATUS,HANDOFF,DEVELOPMENT_LOG}. Host JDBC URL is jdbc:postgresql://localhost:5435/balancehub. Docker clients use postgres:5432. Existing .gitignore passed git check-ignore for .env and .env.local. No change needed to ignore rules or local credentials.
+
+Exclusive Windows TCP bind to 127.0.0.1:5435 succeeded and was released. Docker Engine 29.8.1 showed no balancehub-db or matching volume. docker compose --env-file .env.example config --quiet exited 0 with a process-only dummy password. Resolved postgres:17, balancehub-db, balancehub, balancehub_admin, 127.0.0.1:5435 to 5432 and explicit balancehub_data at /var/lib/postgresql/data. No volume migration required. Local docker compose config --quiet exited 1 with blank POSTGRES_PASSWORD.
+
+MP-002 BLOCKED. Owner must save a strong POSTGRES_PASSWORD in ignored root .env outside chat. Next run docker compose config --quiet, recheck port and existing resources, then docker compose up -d --wait postgres. Check docker compose ps and the mount. Verify authenticated SQL through host port 5435 with SELECT current_database(), current_user, version(). Startup, health and SQL checks remain unrun. No application tests exist. Stop after MP-002.
+
+## 2026-12-25 — MP-002 VERIFIED
+
+MP-001 and MP-002 verified in C:\Users\DELL\BalanceHub on main with no commits. Moved local password from untracked .env.example to ignored .env and restored blank template field. Neither file staged. Updated PROJECT_STATUS.md, HANDOFF.md and DEVELOPMENT_LOG.md.
+
+docker compose config --quiet initially exited 1 with blank .env password, then 0 after correction. Exclusive loopback bind passed. docker compose up -d --wait postgres exited 0. docker compose ps showed healthy balancehub-db on 127.0.0.1:5435 -> 5432. docker inspect confirmed balancehub_data mounted at /var/lib/postgresql/data. Windows TCP connect passed. Authenticated psql via host.docker.internal:5435 exited 0 and returned balancehub, balancehub_admin, PostgreSQL 17.12, server port 5432 and zero public tables. No application tests exist.
+
+Leave PostgreSQL running and preserve the volume. Scope ends here. When authorized, start MP-003 by reviewing ROADMAP, ARCHITECTURE, DATABASE and TESTING and inspecting backend before scaffolding Spring Boot. Flyway owns schema.
+
+## 2026-12-25 — MP-003 VERIFIED
+
+C:\Users\DELL\BalanceHub, main, no commits. MP-001 and MP-002 remain verified. Added backend/pom.xml, Maven Wrapper scripts and properties, com.balancehub application and security config, dev/prod YAML, test profile and PostgreSQL integration suite. Updated README, ARCHITECTURE, DATABASE, LOCAL_DEV_DOCKER, TESTING, BalanceHub_Development_Handbook, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG.
+
+Temurin 21.0.13.1, Spring Boot 4.1.3, Boot-managed Jupiter 6.0.3 and Testcontainers 2.0.5. Wrapper generation initially lacked a POM and succeeded after adding it. PostgreSQL rejected Asia/Calcutta from the Windows JVM. Set UTC at application startup and tested the session zone. Disabled extra probe groups to satisfy status-only health. Final backend command .\mvnw.cmd -B -ntp verify exited 0 with 3 passed, 0 failures/errors/skips. Tests used isolated postgres:17.
+
+Packaged dev JAR used a temporary loopback port (49705) and BalanceHub on localhost:5435. Invoke-RestMethod GET /actuator/health returned UP. docker compose exec -T postgres psql confirmed only flyway_schema_history and zero applied migrations. Temporary JVM stopped. Leave the local database and volume intact. No V1 until MP-005. No frontend, remote CI, deployment or production smoke checks run.
+
+Next MP-004. Inspect git status and frontend, then review ROADMAP, FRONTEND_PWA, API_CONTRACT and TESTING before scaffolding React TypeScript Vite. No MP-003 blockers. Keep secrets out of Git.
+
+## 2026-12-25 — MP-004 VERIFIED
+
+C:\Users\DELL\BalanceHub on main, no commits. MP-001 through MP-003 previously verified. Added frontend package and lockfile, TypeScript, Vite, Tailwind, ESLint and Playwright configuration, index.html, public/wallet.svg, src/main.tsx, style.css, api/client.ts and tests, e2e navigation tests and output ignores. Updated README, FRONTEND_PWA, LOCAL_DEV_DOCKER, BalanceHub_Development_Handbook, TESTING, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG.
+
+Node 24.16.0, npm 11.13.0, React 19.3.1, TypeScript 6.0.3, Vite 8.4.6. Initial production build failed on unavailable Manrope latin.css and first browser run had an overview timeout. Switched to packaged index.css. From frontend, npm.cmd run format:check, typecheck, verify and test:e2e all exited 0 on rerun. ESLint, TypeScript, 9 Vitest tests, production build and 4 Edge tests passed at 320/375/768/1440 px. Inspected production screenshots at 375 and 1440 and rechecked after mobile CSS adjustments. Test servers stopped. No backend, DB or deployment checks run this frontend-only session.
+
+Preview only, no live accounts or balances. For local viewing run npm.cmd run dev in frontend and open http://127.0.0.1:5173. Next MP-005. Review ROADMAP, DATABASE, SECURITY, API_CONTRACT and DECISIONS against SecurityConfig and the frontend client, then implement V1 and registration with PostgreSQL integration tests. Preserve ignored .env and database volume.
+
+## 2026-12-25 — MP-005 VERIFIED
+
+C:\Users\DELL\BalanceHub on main, no commits. MP-001 through MP-004 previously verified. Added V1 users and refresh_sessions, account controller and services, JWT validation, security filters, origin and custom header checks, limits and PostgreSQL integration tests under backend/src plus dependencies in backend/pom.xml. Updated frontend/src account forms, routing, session and API helpers, CSS, Vite proxy and frontend/e2e. Synchronized README, SECURITY, API_CONTRACT, DATABASE, FRONTEND_PWA, LOCAL_DEV_DOCKER, BalanceHub_Development_Handbook, TESTING, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG.
+
+From backend, .\mvnw.cmd "-Dbrowser=true" verify exited 0 with 8 tests, zero failures/errors/skips, including a launcher for 5 passing Edge tests. Isolated postgres:17 covered V1, normalized duplicate email, bcrypt, invalid credentials, JWT rejection, denied requests, concurrent rotation/replay, logout, profile and account state. Initial Playwright output caused a Surefire stream warning. Redirected to target/browser-test.log and verified again. Frontend npm.cmd run format:check, typecheck and verify passed including lint, 10 Vitest tests and production build. Browser account test used only an isolated PostgreSQL database.
+
+Packaged dev backend on temporary port 55927 returned health UP. BalanceHub localhost:5435 reported V1 success and three tables including Flyway history. Temporary backend and test servers stopped. No local test users inserted. No deployment or remote CI run. See LOCAL_DEV_DOCKER for temporary dev JWT key and start commands. Production needs managed secrets and HTTPS. Logout revokes refresh access, issued JWTs expire within 15 minutes. Limits are process-local. No email verification or recovery.
+
+Next MP-006. Read ROADMAP, BUSINESS_RULES, API_CONTRACT, DATABASE and SECURITY. Inspect actual Git state and V1 before adding V2 canonical connections and invite lifecycle tests with two isolated users. Preserve applied V1, ignored secrets and the local volume.
+
+## 2026-12-25 — MP-006 VERIFIED
+
+C:\Users\DELL\BalanceHub on main with no commits. MP-001 through MP-005 previously verified. Added V2__connections.sql, ConnectionController and ConnectionService. Updated SecurityConfig, Problems and BalanceHubApplicationTest. Added frontend Connections.tsx, connections.css and connections.spec.ts, updated main.tsx, api/session.ts, Playwright and Vite config. Updated README, API_CONTRACT, DATABASE, FRONTEND_PWA, SECURITY, TESTING, ROADMAP, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG.
+
+V2 includes audit_logs early so re-invites preserve an audit trail. Authenticated pairs support exact email invite, filtered cursor list, detail, accept, reject, cancel, remove and re-invite. Financial balances and activity remain later work. Invite rate limit is process-local.
+
+Initial verify passed with optional browser launcher skipped. First browser run hit the existing port 5173 project lock. Kept that server running and isolated Playwright on 5194 using e2e mode and its own cache. Final backend .\mvnw.cmd "-Dbrowser=true" verify exited 0 with 10 tests and zero failures/errors/skips including the launcher for 6 passing Edge tests. PostgreSQL 17 Testcontainers confirmed concurrent crossed invites, permissions, canonical reuse, audit, 15 accepted pairs for six users and no seventh-user visibility. Frontend npm.cmd run format:check, typecheck and verify passed (ESLint, 10 Vitest tests, build). Packaged dev smoke on temporary port 51096 returned UP. BalanceHub on 5435 confirmed V1 and V2 success, connections and audit_logs. Temporary backend stopped. No test accounts added to local DB. No remote CI or deployment run.
+
+Next MP-007. Inspect Git state, ROADMAP, BUSINESS_RULES, DATABASE, API_CONTRACT and ConnectionService.checkRemoval first. Add forward migrations for expenses, ledger dependencies, notifications and idempotency, reusing V2 audit_logs. Replace the V2 fail-closed guard with pair-locked net and open-item checks and test them when the financial schema exists. Preserve V1/V2, local volume and ignored secrets.
+
+## 2026-12-25 — MP-006 authorization incident resolved
+
+C:\Users\DELL\BalanceHub, main, no commits. Stale BalanceHub PID 2600 started 15:21:20 IST, before SecurityConfig changed at 15:22:36 and ConnectionController was created at 15:23:28. The stored MP-006 smoke log was for temporary port 51096, not the old server. Its original request logs were unavailable. jcmd confirmed PID 2600 ran from this backend directory with AccountController loaded and no ConnectionController. Invalid bearer probes with the same browser Origin and X-BalanceHub header returned 401 UNAUTHENTICATED on /users/me and 403 FORBIDDEN on GET /connections and POST /connections/requests both directly and via Vite. The pre-MP-006 chain denied unmapped routes.
+
+Added two-user HTTP regression in BalanceHubApplicationTest.java and scripts/Test-ConnectionRoutes.ps1. Updated LOCAL_DEV_DOCKER, TESTING, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG. No Spring security, proxy, database or API contract change. Backend .\mvnw.cmd "-Dbrowser=true" verify exited 0 (11 tests, no skips, including launcher for 6 passing Edge tests). Isolated PostgreSQL covered successful authenticated list, send, accept and reject, sender 403, outsider 404 and invalid credentials 401. Frontend npm.cmd run format:check, typecheck and verify passed including lint, 10 Vitest tests and production build.
+
+Sandbox loopback checks could not reach host listeners. Host checks succeeded. Initial process check stopped without changes because the launcher command did not match the expected path. Verified actual JVM working directory, main class and loaded classes before replacing only PID 2600 with the verified packaged dev JAR. New PID 41368 logged startup on 8080 and returned health UP. Both connection classes loaded. Root .\scripts\Test-ConnectionRoutes.ps1 -IncludeVite twice verified 401 UNAUTHENTICATED for both invalid-token requests on 8080 and 5173. Left backend and existing Vite running. No live account credentials used. New ephemeral signing key invalidates old access tokens. Reload for cookie refresh or sign in again.
+
+Next MP-007 when authorized. Recheck live processes before launching duplicates. Review BUSINESS_RULES, API_CONTRACT, DATABASE and ConnectionService.checkRemoval. Preserve V1/V2 and reuse audit_logs. Replace the fail-closed guard with locked financial checks as schemas arrive. Connection balance and activity remain future work.
+
+## 2026-12-25 — MP-007 VERIFIED
+
+C:\Users\DELL\BalanceHub on main with no commits. MP-001 through MP-006 previously verified. Added expense controller, command validation, service and V3-V5 Flyway migrations under backend/src/main. Updated SecurityConfig, ConnectionService, backend integration tests and test-only registration capacity. Added frontend/src/expenses views, styling, bigint utilities and tests. Updated frontend API/session, main routes and navigation and connection browser tests. Updated README, ROADMAP, FRONTEND_PWA, DATABASE, API_CONTRACT, TESTING, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG.
+
+Expense creation locks accepted pairs in ascending connection UUID order. Idempotency reservation, saved response, shares, audit and notifications commit together. No posted balances. Recipients see only their share and no total. Pair removal checks net, pending shares/settlements, open disputes and pending corrections. Preserve V1-V5 and reuse the existing schema.
+
+First backend test run passed tests but Windows blocked Spring Boot repackage while PID 41368 held the output JAR. Verified and stopped only that BalanceHub JVM. Fixed frontend picker URL typecheck. Final backend .\mvnw.cmd "-Dbrowser=true" verify exited 0 with 13 tests (0 failures/errors/skips) including launcher for 6 passing Edge tests. Isolated PostgreSQL covered concurrency, privacy, denied writes, pagination, guard fixtures and zero ledger posting at creation. Browser test dropped a committed response and verified the retry reused the key with one expense visible. Frontend npm.cmd run format:check, typecheck and verify passed (13 Vitest, lint, build).
+
+Started a separate ignored dev JAR copy (PID 8888, 8080) so Maven can replace its own artifact. Dev key rotated. PostgreSQL localhost:5435 shows successful V1-V5. Health UP. Both ports 8080 and 5173 returned 401 on anonymous GET/POST expenses and invalid bearer connection probes. Vite left running. No real accounts used for testing. No remote CI or deployment. The draft and retry key live in memory only. Check expense history if the page is closed after an uncertain submission.
+
+Next MP-008 when authorized. Inspect live processes, BUSINESS_RULES, DATABASE, API_CONTRACT, TESTING and ExpenseService. Implement authenticated share approval/rejection and payer cancellation under pair-first locks, atomic single posting on approval, dashboard and scoped balance/history. No share decisions or posted debt in MP-007.
+
+## 2026-12-25 — MP-008 VERIFIED
+
+C:\Users\DELL\BalanceHub on main with no commits. MP-001 through MP-007 previously verified. Changed SecurityConfig, ExpenseController, ExpenseService and BalanceHubApplicationTest. Added ledger/LedgerController and LedgerQueries. Updated frontend main, Connections, expenses/Expenses, e2e/connections.spec.ts and added Ledger.tsx and ledger.css. Updated README, API_CONTRACT, FRONTEND_PWA, DATABASE, TESTING, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG.
+
+Recipients approve or reject only their own pending shares. Payers cancel only pending shares. A pair lock, conditional share update, unique ledger reference, transactional audit, notification and saved idempotent response protect posting. Dashboard uses a repeatable-read snapshot. Share history is scoped to both parties. No new migration.
+
+Resumed after an interrupted compile. Re-ran compile and verify. Final backend .\mvnw.cmd "-Dbrowser=true" verify exited 0 with 15 tests, zero failures/errors/skips including launcher for 6 passing Edge tests. Frontend npm.cmd run format:check, typecheck and verify passed with lint, 13 Vitest tests and production build. Isolated PostgreSQL tests verified race handling, single posting, hidden shares, approval rollback on notification failure, no posting on reject/cancel, two-sided history and six-person totals (40000 receivable, 5000 payable, 35000 net in paise). Edge confirmed opposing balances and decision workflows.
+
+Replaced the verified BalanceHub dev JVM on 8080 with PID 21300. Health UP, V1-V5 successful. Anonymous dashboard, activity, pair balance, connections and expenses checks returned 401 directly and through Vite on 5173. No real user data used for tests, no remote CI or deployment. Browser reload may need sign-in after development key rotation.
+
+Next MP-009 when authorized. Review BUSINESS_RULES, DATABASE, SECURITY, API_CONTRACT and TESTING against the existing V4 settlement table and pair locks. Start with sender-scoped pending reservations and concurrent over-reservation tests. Require recipient confirmation for posting. Never move real funds. Notification inbox remains MP-011.
+
+## 2026-12-25 — MP-009 VERIFIED
+
+C:\Users\DELL\BalanceHub on main with no commits. MP-001 through MP-008 previously verified. Added settlement/SettlementController, SettlementCommand and SettlementService, extracted common/MoneyCommands for transactional replay. Updated ExpenseService, SecurityConfig, LedgerQueries and BalanceHubApplicationTest. Added frontend/src/settlements/Settlements.tsx, updated main.tsx, Ledger.tsx and e2e/connections.spec.ts. Updated README, API_CONTRACT, DATABASE, FRONTEND_PWA, TESTING, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG.
+
+Records externally made payments only. Pending declarations reserve same-direction debt. Recipient confirmation recomputes current debt under the connection lock and posts one offsetting entry or returns 409 without changing the declaration. Cancellation and rejection release reservations. History, notifications and audit are scoped to the affected parties.
+
+Backend .\mvnw.cmd "-Dbrowser=true" verify exited 0 with 18 tests and zero failures/errors/skips including launcher for 6 passing Edge tests. Plain verify first passed with the optional browser launcher skipped. Frontend npm.cmd run format:check, typecheck and verify passed (lint, 13 Vitest and production build). Disposable PostgreSQL tests covered identity, zero debt, reservation races, changed debt and direction, retry, concurrent confirmation with same and different keys, partial and full payment, rejection/cancel, history retention and forced notification rollback. Two mobile browser contexts verified pending 4001 paise leaves balances unchanged and confirmation settles both views. No local test accounts, real payments, production deployment or remote CI.
+
+Verified MP-008 process identity before replacing PID 21300 with the packaged MP-009 dev copy PID 25420 on 8080. Health UP. V1 through V5 confirmed successful, no new migration. Anonymous settlement list/create/confirm and previous route probes returned 401 directly and through Vite 5173. Reload or sign in after temporary key rotation. Keep current DB volume and user changes.
+
+Next MP-010. Review BUSINESS_RULES, API_CONTRACT, DATABASE, SECURITY, DECISIONS and TESTING for disputes and consent-based corrections. Inspect V4 disputes, share_corrections, unique reversal references, pair locking and common/MoneyCommands. Preserve posted ledger history. Inbox UI remains MP-011.
+
+## 2026-12-25 — MP-W01 verified after MP-009
+
+- Added V6__personal_wallets.sql and wallet/WalletController, WalletService and WalletChoice. Updated SecurityConfig, LedgerQueries, ExpenseService, SettlementController, SettlementService and BalanceHubApplicationTest. Frontend changes cover Wallet.tsx, main.tsx, Ledger.tsx, ledger.css, Expenses.tsx, Settlements.tsx and e2e/connections.spec.ts. Updated README, handbook, requirements, business rules, architecture, database, API, frontend, security, testing, local and deployment guides, decisions, roadmap and session records.
+- Private cash is opt-in for shared workflows. Opening is separate from income and debits require funds. Each side can import its confirmed payment once. No historical cash inferred. Manual cash entries cannot identify the same real-world payment independently entered with a fresh key.
+- Missing net was not reproducible. Before changes, Edge displayed positive and negative values under Net balance. LedgerQueries sums posted pair nets, dashboard netPaise is receivables minus payables and Ledger.tsx reads the signed string with BigInt. Now explicitly labeled Net shared balance with a separate cash card. The signed-out preview and failed dashboard reads do not show totals.
+- Backend .\mvnw.cmd -B -ntp "-Dbrowser=true" verify exited 0, 20 tests, no failures, errors or skips, including the launcher for 6 passing Edge tests. PostgreSQL verified 500000 less 60000 leaves 440000 paise immediately. Browser verified all manual kinds, 489999 after a retried bill, 494000 after receipt and shared zero and both signs. Frontend npm.cmd run format:check, typecheck and verify exited 0 including lint, 13 Vitest tests and production build.
+- Local BalanceHub backend replaced verified PID 25420 with PID 30064, backend/target/balancehub-dev-20261225171059.jar. Health UP on 8080, PostgreSQL 17 on 5435 with Flyway V1 through V6 successful, zero missing wallets. Anonymous GET wallet and GET/POST wallet/transactions returned 401 on 8080 and Vite 5173. Reload and sign in after temporary dev key rotation. Authenticated test writes used disposable PostgreSQL only. No remote CI, deployment or commit.
+- Next MP-010 on authorization. Review correction rules and V4 share_corrections before implementing consented reversals. Add a regression asserting debt corrections leave wallet history unchanged.
+
+Initial JDBC compilation failed on untyped optional queries. Replaced them with row list lookup. The first replay assertion compared serialized key order and now compares parsed JSON. Plain Maven verify passed with browser launcher skipped before the full suite. Corrected frontend API path typing after typecheck failed. Final checks above supersede these failures.
+
+## 2026-12-25 — MP-010 VERIFIED
+
+Added dispute/DisputeController and DisputeService. Updated SecurityConfig, LedgerQueries and BalanceHubApplicationTest. Added frontend/src/expenses/ShareIssues.tsx and updated Expenses.tsx, Ledger.tsx and e2e/connections.spec.ts. Updated README, API_CONTRACT, DATABASE, SECURITY, FRONTEND_PWA, TESTING, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG.
+
+Use Expenses → original bill → Report a problem. Mutual dismissal keeps debt posted. The requester may cancel a pending correction. Only the counterparty can approve or reject. Approval posts one opposite entry, marks the share and active dispute REVERSED and preserves actual cash. V4 already supplied constraints and ConnectionService already checked unresolved items. No migration required.
+
+Plain Maven verify passed 21 tests counted with one optional launcher skipped before adding the rollback scenario. Final backend .\mvnw.cmd -B -ntp "-Dbrowser=true" verify exited 0 with 22 tests, no skips, failures or errors. Includes launcher for six passing Edge tests. Covered participant isolation, dismissal, cancellation, rejection, duplicate replay, reversal after settlement, removal guards, immutable cash history and forced notification failure rollback on disposable PostgreSQL. Mobile scenario verified shared net −₹40.01 and wallet ₹4,940.00. Frontend npm.cmd run format:check, typecheck and verify passed including lint, 13 Vitest tests and build.
+
+Local dev backend replaced verified PID 30064 with 36128. Health UP, V1–V6 successful and zero missing wallets. Anonymous history, creation, dismissal request and approval probes returned 401 on 8080 and Vite 5173. Sign in again after dev key rotation. No authenticated writes to local accounts, deployment, remote CI or commit. Main still has no commits.
+
+Next MP-011 when authorized. Inspect V5 notifications and API_CONTRACT, then implement actor-scoped inbox reads and unread handling with isolation tests before wiring navigation and polling.
+
+## 2026-12-26 — MP-011 VERIFIED
+
+The previous handoff ended at MP-010. Resumed the saved synchronization changes, including the connection filter fix. The first run on December 25 failed because sending an invitation selected Pending and kept showing Request sent even after acceptance. Connections.tsx now selects All and suppresses stale mutation status. The fresh two-session test observed acceptance without a reload.
+
+Changed backend notification/NotificationController and NotificationService, SecurityConfig, ConnectionService, SettlementController, SettlementService, V7__sync_indexes.sql and BalanceHubApplicationTest. Frontend changes cover Notifications.tsx, main.tsx, Connections.tsx, Ledger.tsx, ledger.css, settlements/Settlements.tsx and e2e/connections.spec.ts. Updated README, handbook, product, business, architecture, API, database, security, frontend, testing, local development, deployment, decisions and session documents.
+
+Private persistent notifications and read state drive three-second visible-session polling with focus and reconnect checks. Settlement cash tracking defaults on. Each party may explicitly exclude funds outside their wallet. Only the receiver decides. Rejection and cancellation never imply a refund. The isolated test verified ₹500 outstanding until approval of ₹200, then ₹300 on both dashboards, one debit on duplicate replay, one receipt and retained rejected history. Concurrent conflicting amounts produced one 201 and one 409.
+
+Backend .\mvnw.cmd -B -ntp "-Dbrowser=true" verify exited 0 with 23 tests, zero failures, errors or skips, including the launcher for 7 passing Edge tests. Frontend npm.cmd run format:check, typecheck and verify exited 0 including lint, 13 Vitest tests and production build. Authenticated writes used isolated PostgreSQL. No real-account financial writes, remote CI, deployment, commit or push.
+
+Docker was initially unavailable after resuming. Docker Desktop recovered, balancehub-db healthy on 5435 with balancehub_data. Local dev started backend PID 27952 from backend/target/balancehub-dev-20261226085731.jar on 8080 and Vite PID 15012 on 5173. Health UP. Flyway V1–V7 succeeded. Unauthenticated notification list, count, read, read-all, incoming payments, dashboard, wallet and connections returned 401 directly and through Vite. Sign in again if needed after the temporary key change.
+
+Next MP-012 when authorized. Inspect frontend/index.html, Vite configuration and public assets against FRONTEND_PWA and SECURITY. Start with installability and verify private APIs remain excluded from offline caching.
+
+## 2026-12-26 — MP-012 VERIFIED in automated checks
+
+BalanceHub now has a standalone web manifest, original PNG icons, browser install prompt and profile guidance. Public recovery assets are isolated from session data. The worker precaches eight files and clears older BalanceHub shell caches on activation. The app disables writes offline and never replays a paused mutation. The retry button checks HEAD / before reloading. Mobile safe areas, touch targets, keyboard skip navigation and focus indicators are included.
+
+Changed frontend/index.html, package.json, playwright.config.ts, vite.config.ts, public/{manifest.webmanifest,sw.js,offline.html,offline.css,offline.js,icon-192.png,icon-512.png,maskable-512.png,apple-touch-icon.png}, src/{Pwa.tsx,main.tsx,Account.tsx,style.css,api/client.ts,api/client.test.ts,api/session.ts} and e2e/{account.spec.ts,pwa.spec.ts}. Updated README, FRONTEND_PWA, ARCHITECTURE, SECURITY, TESTING, DEPLOYMENT, handbook and session records. No backend, schema, API or financial rule changes.
+
+Frontend npm.cmd run format:check, typecheck and verify exited 0, including lint, 15 Vitest tests and production build. Backend .\mvnw.cmd -B -ntp "-Dbrowser=true" verify exited 0 with 23 tests, zero failures, errors or skips. Its launcher ran eight passing Edge tests against the production build and disposable PostgreSQL, including the two-session payment regression. Tested navigation at 320, 375, 768 and 1440 pixels. The local Vite site at 127.0.0.1:5173 returned HEAD 200. Edge in a temporary non-private profile reported zero manifest and installability errors.
+
+No OS installation, physical Android/iOS checks, production deployment, remote CI, commit or push. Browser prompt handoff was simulated and obsolete cache cleanup was tested with a seeded older cache. Check actual standalone launch and worker replacement on target devices before pilot use. Keep existing local data.
+
+Next MP-013 when authorized. Read TESTING and the six-person acceptance cases, compare automated coverage to the pilot checklist and identify remaining gaps. Obtain owner approval before any real pilot.
+
+Initial lint flagged undeclared worker globals. Added explicit declarations. Initial browser verify had one failure in the offline retry test. With a second Edge debugging session attached, navigator.onLine reported true while requests failed. Changed retry to check a credential-free network response, detached the manifest inspection session and reran the focused test successfully with an intentionally disconnected API. Full verification then passed. Private Edge diagnostics initially reported in-incognito only, resolved by checking a temporary non-private test profile.
+
+## 2026-12-26 — MP-013 VERIFIED for owner-selected synthetic scope
+
+No real-user pilot, invitations, deployment, live data export, device installation, commit or push. See PILOT_CHECKLIST.md for steps, expected values, stop conditions and unrun live gates. Main remains uncommitted. No public API or schema change.
+
+Changed backend test files BalanceHubApplicationTest, expense/ExpenseSplitTest, PilotDatabase and PilotReads. Added scripts/Backup-BalanceHub.ps1 and docs/PILOT_CHECKLIST.md. Updated frontend/src/api/session.test.ts and frontend/src/expenses/money.test.ts. Updated README, TESTING, ROADMAP, DECISIONS, DATABASE, LOCAL_DEV_DOCKER, handbook and the three session records.
+
+Backend .\mvnw.cmd -B -ntp "-Dbrowser=true" verify exited 0 twice, including the final pagination and restored constraint checks. Final 25 tests with no failures, errors or skips, including launcher for 8 passing Edge tests. Frontend npm.cmd run format:check, typecheck and verify exited 0 including lint, final 20 Vitest tests and production build.
+
+Six authenticated users, 15 pairs and a separate outsider were exercised through the API. ₹600 lunch, ₹300 reverse-direction dinner and confirmed ₹50 payment left the original payer with ₹400 shared receivables, no payables and ₹4,350 in cash. A held ₹750 and no shared debt. Four others owed ₹100 each. Every pair was antisymmetric and the six nets summed to zero at each checked stage. Two browser sessions verified synchronization separately.
+
+Final p95 in milliseconds, 60 timed reads per route with six concurrent users after warm-up. Dashboard 40.339, expenses 6.849, settlements 5.333, wallet history 7.541, notification count 4.066 and activity 15.068. All under 500 ms locally. Earlier rehearsal also met target.
+
+Populated V6 to V7 migration and validation passed. Restoring a full synthetic dump matched all 15 public tables and five named triggers. Direct restored-copy guard checks passed. Local schema-only script exited 0 and decoded backups/balancehub-schema-20261226T035032393Z.dump, ignored by Git. No full owner backup or restore performed. Docker Compose config quiet passed. BalanceHub PostgreSQL healthy on 127.0.0.1:5435. Frontend and health HTTP 200, admin probes 403 and anonymous financial/inbox probes 401.
+
+Editing incident: the existing untracked session.test.ts was overwritten while adding tests. No Git objects or alternate repository copy were available to recover its exact original contents. Replacement coverage checks single-flight refresh, one retry with exact body and key, account switch, revocation and logout. Original test equivalence cannot be confirmed. Production session code was unchanged.
+
+Next MP-014 only when authorized. Inspect existing build and CI configuration before preparing CI and local container builds. Keep a real pilot, physical-device acceptance, coverage measurement, hosted smoke and release approval separate.
+
+## 2026-12-26 · DB-SEC IN PROGRESS · supersedes earlier next-task notes
+
+Owner approved the Vercel and Render architecture and limited current work to database security. MP-013 synthetic scope remains verified. Real pilot, MP-014 and deployment stay deferred.
+
+Read-only local audit found PostgreSQL 17.12 at V7, admin ownership of 15 tables and two trigger functions, and 12 admin sessions including inspection. Both restricted roles exist. Migration lacked Flyway history access. App lacked required audit reads and wallet row locking. See [evidence and cutover](DATABASE_SECURITY.md).
+
+Implemented local ownership preparation, Flyway V8 column grants and wallet protection, separate migration command, app-only startup checks and integration fixtures. Backend `./mvnw.cmd -B -ntp -Dbrowser=true verify` passed 25 tests with zero failures, errors or skips on disposable PostgreSQL, including synthetic dump/restore and restricted runtime workflows. Quiet Compose validation exited 0 and Git ignores .env. No frontend changes or separate frontend verification this phase.
+
+Next action — recheck ignored .env for nonempty SPRING_DATASOURCE_PASSWORD and SPRING_FLYWAY_PASSWORD by name only. Both absent at last check. Verify both logins against loopback, then follow DATABASE_SECURITY.md for downtime, protected backup and isolated restore before ownership transfer. No local role changes, V8 application, post-cutover smoke, managed DB checks or deployment performed. Do not restart the new API against V7 or fall back to admin.
+
+Changed .env.example (blank admin placeholder, split credentials), database/prepare-local-roles.sql, V8__runtime_privileges.sql, BalanceHubApplication.java, application.yml, application-dev.yml, BalanceHubApplicationTest.java and PilotDatabase.java. Updated README and docs for ARCHITECTURE, DATABASE, DATABASE_SECURITY, SECURITY, DEPLOYMENT, ROADMAP, DECISIONS, LOCAL_DEV_DOCKER, BalanceHub_Development_Handbook, TESTING, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG. No owner data, secrets or Docker volumes changed.
+
+## 2026-12-26 · DB-SEC local V8 applied · supersedes pre-cutover notes
+
+Moved both supplied role password entries from the untracked template to Git-ignored .env and blanked the template fields. No password resets. Compose validation and both TCP logins passed. Paused only the identified old BalanceHub API. Left idle psql untouched. Created a Windows CurrentUser DPAPI-encrypted full backup and successfully restored it on isolated PostgreSQL 17. Compared all public table counts and owners, triggers, history and ledger and wallet sums. Rehearsed role preparation and V8 on that copy.
+
+Local balancehub_data preserved. Flyway applied V8 as balancehub_migration, validated eight migrations twice and reported no pending work on repeat. Verified migration ownership of 15 tables and two functions, six enabled triggers, restricted default function ACLs and column updates. App lacks TEMP, schema CREATE, history reads/writes, ledger UPDATE and all application table DELETE/TRUNCATE/TRIGGER grants. API restarted on 127.0.0.1:8080 (PID 15268 at verification), health UP, all ten JDBC sessions balancehub_app. Anonymous dashboard, wallet history and notification count returned 401. Prior 25-test synthetic suite passed. No rerun of full suite or frontend tests during local cutover.
+
+Next action — verify signed-in dashboard, notification count and wallet history with an authorized synthetic local account. No account credentials used or records created for this check. Do not repeat V7 ownership preparation. No deployment, MP-014 or real pilot authorized.
+
+Initial login check stopped on absent local keys. Initial maintenance check blocked on eleven clients, resolved after identifying ten API connections and one idle psql session. First post-cutover audit misqualified catalog tables as public. Corrected schema qualification and reran successfully. Changed .env (ignored), .env.example, local DB ownership and V8 grants, DATABASE_SECURITY, PROJECT_STATUS, HANDOFF and DEVELOPMENT_LOG. No source changes.
+
+## 2026-12-26 · Phases 1 and 2 complete within the approved local scope
+
+Official title and manual settlement scope aligned. F18 retired. Keep BalanceHub branding, method metadata, all existing identifiers and V1–V8 unchanged. The earlier V8 cutover evidence stands. Owner selected disposable PostgreSQL only for signed-in verification. The new restrictedRuntimeServesSignedInAccount test passed registration, login and dashboard, wallet summary, history and unread count under balancehub_app. No persistent account, fresh live smoke, production DB validation or deployment. No current blocker for Phase 3.
+
+**Next task — Phase 3 personal accounting.** Trace WalletService.java, Wallet.tsx, dashboard totals and V6 against an opening 500000 paise, shared payment 60000 and partial receipt. Add any missing regression for 440000 remaining before receipt, unchanged cash on debt-only correction and exactly one credit on actual receipt. Use disposable data. Specify personal categories, monthly allowance and manual fund sources before API or schema changes. Do not repeat role preparation or start CI or hosting.
+
+Frontend npm.cmd run format:check and npm.cmd run verify passed including lint, 20 Vitest tests, typecheck and build. Backend .\mvnw.cmd -B -ntp -Dbrowser=true verify passed 26 tests, no failures, errors or skips, including 8 Edge cases through the browser harness. All six synthetic latency checks passed and restore verified 15 tables and five history/provisioning triggers. Docker Compose quiet validation passed.
+
+First combined run failed in the login helper before concurrent withdrawals. The suite makes 61 attempts against a 60 per-address allowance. The original missing token response had no recorded status. Added an explicit HTTP 200 assertion and set only the test profile to 100 logins. Production settings and failure throttling unchanged. Full rerun passed.
+
+Changed AGENTS.md, README.md and all 18 docs Markdown files for identity, scope, audit and continuity. Code and tests touched backend/pom.xml, BalanceHubApplicationTest.java, application-test.yml, frontend/index.html, public/{offline.html,manifest.webmanifest,sw.js}, src/main.tsx, src/settlements/Settlements.tsx and e2e/pwa.spec.ts. Offline cache v3 refreshes metadata.
+
+## 2026-12-26 · Phases 3–6 implemented and tested on disposable PostgreSQL
+
+**Environment boundary.** The owner authorized disposable instances only. V8 and balancehub_data remain on their original services at 127.0.0.1:5435. The new backend requires V10. Do not restart the preserved API with this source or apply these migrations to it. See [private stack instructions](LOCAL_DEV_DOCKER.md).
+
+| Phase | Implemented | Evidence and remaining limits |
+| --- | --- | --- |
+| 3 | Manual cash/bank labels, categories, owner-led groups with invitation consent, percentage allocation, payment reference and reasoned receiver dispute | Verified a 500000 opening, 60000 debit, pending approval, rejection without credit and one 20000 partial receipt after replay. A dispute closes the record as rejected. A new record is needed to resubmit. |
+| 4 | Allowance and budget plans, daily calculation, category and low-funds alerts, recurring reviews, templates, reminders, monthly reports and filtered CSV | Rounding, low funds, deduplication, simultaneous recording, next-month projection, private reads and CSV download checked. Reports load the selected month in one response. Large monthly histories need profiling. |
+| 5 | Budget navigation, compact dashboard link and spending summary, responsive review and reporting controls | Edge coverage includes 320, 375, 768 and 1440 navigation and a 360px budget flow. Physical-device and student testing remains pending. |
+| 6 | Multi-stage Java and nginx builds, private Compose network, role and migration jobs, health gates and non-root application containers | Fresh V10, restricted JDBC identity, no published API or DB port, frontend isolated from DB, proxy authentication and reads verified. Only loopback HTTP for the test frontend. |
+
+**Next task if authorized** — Phase 7, inspect the uncommitted repository and design GitHub Actions verification and Trivy image scans. Do not publish to GHCR, push, deploy or spend without approval. No Phase 7 work started.
+
+Changed V9__financial_details.sql, V10__planning.sql, BalanceHubApplication, SecurityConfig, ExpenseCommand/Service, SettlementCommand/Controller/Service, WalletService, BudgetAlerts, PlanningController and PlanningService, BalanceHubApplicationTest, PilotDatabase and BudgetTest. Frontend work covers main, Wallet, Ledger, Notifications, Expenses, Settlements, Planning, planning.css, percent.ts, its unit test and planning.spec.ts. Added both Dockerfiles and .dockerignore files, frontend/nginx.conf, compose.sandbox.yml, database/sandbox-roles.sql and scripts/Test-PrivateStack.ps1. Updated README, agent guidance, specifications, roadmap, runbooks and continuity documents.
+
+Frontend npm.cmd run format:check and npm.cmd run verify passed lint, 21 unit tests, type checking and Vite production build. Backend .\mvnw.cmd -B -ntp -Dbrowser=true verify passed 29 tests with zero failures, errors or skips, including the browser harness with nine Edge scenarios. Six synthetic latency checks passed. PostgreSQL dump and restore matched 20 public tables and all six history/provisioning triggers. The focused two-test run also passed. scripts/Test-PrivateStack.ps1 -Build verified all three health checks, SPA fallback, role separation, private ports, registration, login, token refresh and four protected reads. Interactive pause was not exercised.
+
+Initial frontend image build omitted tsconfig.json from the context. Type checking also found an extra dispute control in the compact row. The first Compose health assertion ran before nginx completed its first probe. Fixed the allowlist, limited disputes to detail view and waited for Docker health. Reruns passed. No migrations executed on the preserved volume.
+
+## 2026-12-26 · Existing local database upgraded to V10
+
+The owner authorized migration of the existing database, superseding the earlier disposable-only migration restriction. Synthetic accounts remain disposable only. The original volume balancehub_data on balancehub-db, PostgreSQL 17.12, 127.0.0.1:5435/balancehub was verified before the change. V1–V8 had succeeded. V9 and V10 had previously run only in isolation. Normal startup deliberately disables Flyway and the guard queried missing V10 monthly_limits.
+
+A new full Windows CurrentUser DPAPI archive at backups/balancehub-v8-20261226110104.dump.dpapi restored successfully on isolated PostgreSQL 17. Table counts, owners, triggers, checksums and money totals matched. V9 and V10 rehearsed successfully. All ten packaged SQL files matched source. Ran the same one-shot --migrate entry point as compose.sandbox.yml using the host JDBC URL and balancehub_migration. Flyway applied V9__financial_details and V10__planning. The second run validated ten with none pending. Existing application row counts, wallet and ledger sums and V1–V8 checksums were unchanged.
+
+Migration owns all 20 tables and both trigger functions. Six triggers enabled. Verified five new tables, six added columns and three explicit indexes. V9/V10 supplied the required grants without manual changes. The app can select and insert on the five tables, with updates limited to group_members.status, monthly_limits.amount and planned_items.active. New settlement decision grants are disputed and decision_reason. No schema creation, TEMP, Flyway history access or immutable ledger and wallet history updates/deletes. No privileged role flags.
+
+Restarted the local API on 127.0.0.1:8080 (PID 18496 at verification). Startup guard passed, health UP, ten JDBC sessions as balancehub_app. GET /api/v1/planning and ?month=2026-12 returned 401 anonymously as requested. Five focused Maven tests passed with no failures, errors or skips including authenticated budget and wallet checks on disposable PostgreSQL. No signed-in live test, persistent test account or frontend restart. No application or migration files changed.
+
+Resume by checking health and latest Flyway history before further development. Do not repeat ownership preparation or V9/V10. Phase 7 remains pending approval.
+
+## 2026-12-26 · Budget resolution, module audit and personal spending correction
+
+The owner confirmed that the V10 migration resolved the Budget startup issue. A separate accounting error was then reproduced. The old report and warnings counted the full shared wallet debit and both settlement flows. The corrected backend uses personal entries and only the actor's SELF or APPROVED shares, assigned to the expense month. The ₹1,000 bill now consumes ₹400 of the ₹500 Entertainment limit. Wallet cash flow remains ₹1,000. Income excludes settlements. No schema change, data repair, notification deletion or ledger modification.
+
+The owner authorized restarting only the verified BalanceHub API. Confirmed the prior JAR, port and working directory, then restarted the tested build on 127.0.0.1:8080. PID 11952 at verification, health UP, ten JDBC sessions as balancehub_app, anonymous planning 401. No live test account or frontend restart. Signed-in checks used disposable PostgreSQL.
+
+**Verification.** Frontend format:check and npm.cmd run verify passed, including lint, 21 tests, type check and build. Backend .\mvnw.cmd -B -ntp -Dbrowser=true verify passed 30 tests with zero failures, errors or skips. Nine Edge scenarios passed, including both budget views after settlements. All six synthetic latency checks passed and restore matched 20 tables and six triggers. scripts/Test-PrivateStack.ps1 -Build passed with non-root read-only images, private DB and API, V10, restricted login, proxy authentication, refresh and protected reads. The optional persistent overlay passed configuration checks only. It has not been started.
+
+**Next action.** Use the [local Docker runbook](LOCAL_DEV_DOCKER.md) for any future private-volume switch. Obtain a maintenance window and verify a fresh backup restore before changing the active network. No live port change, cloud deployment or Phase 7 authorization.
+
+Changed BudgetActivity, PlanningController, BudgetAlerts, WalletService, ExpenseService, LedgerQueries, BalanceHubApplication and BalanceHubApplicationTest. Frontend changes cover Planning, Settlements, sw.js, connections.spec.ts and pwa.spec.ts. Added compose.private.yml, hardened compose.sandbox.yml and Test-PrivateStack.ps1. Updated business rules, API, architecture, testing, security, PWA, deployment, decisions, local runbook and continuity documents. Before fixes the template and disputed-activity assertions failed, followed by a failing ₹400 allocation assertion in the new budget regression. Focused reruns and full verification passed.
+
+## Functional and security audit · 2026-12-26
+
+| Module | Evidence and fixes | Remaining work |
+| --- | --- | --- |
+| Authentication and profile | Registration, sign-in, JWT validation, profile, cookie rotation, replay revocation, unauthorized requests and throttling covered. Auth writes require exact Origin and custom header. | Email verification, password recovery and multi-instance rate limits need design before public release. |
+| Connections and groups | Tested invitation races, accepted relationships, removal guards, membership consent and isolation. | Owner-led groups only. Broader group administration and abuse controls remain limited. |
+| Wallet and budgets | Checked private history, cash labels, insufficient funds, concurrent withdrawals, limits, alerts and remaining budget. Fixed gross-debit accounting, missing approved shares and premature template visibility. | Old warnings remain historical. Monthly reports load a full month at once. Profile large histories before release. |
+| Expenses, approvals and corrections | Equal, exact and percentage splits, scoped visibility, replay, rollback, dispute and reversal behavior tested. Active disputes keep approved spending until reversal. | Weighted splitting beyond percentages is optional future work. |
+| Shared balances, payments and activity | Verified opposing balances, receiver-only decisions, partial and full payments, rejected payments, concurrency and retries. Fixed missing SETTLEMENT_DISPUTED in both participant timelines and added explicit history labels. | No bank verification by design. A dispute ends the manual record as rejected. |
+| Recurrence, notifications and reporting | Tested scheduled draft uniqueness, reminder deduplication, inbox isolation, polling, filters and CSV download. | No external push or background auto-posting. CSV covers filtered personal budget activity. |
+| PWA | Fixed missing offline fallback for /budget, retained public-only cache. Browser navigation and two-session tests passed. | Physical devices, accessibility review and student pilot remain pending. |
+| Database and containers | Startup now checks column privileges, immutable history restrictions and six enabled triggers. Role denial tests and isolated restore passed. Only nginx publishes a sandbox port. | No live network cutover. No independent penetration test or current dependency/image vulnerability scan. Trivy unavailable locally. |
+
+The audit combines source review and local automation. It does not establish production readiness.
+
+## 2026-12-26 · GitHub initialization
+
+The owner approved a public initial snapshot on main using the configured Git identity. Created [dakshpethani/BalanceHub](https://github.com/dakshpethani/BalanceHub) and configured origin after confirming the remote had no refs. Git was already initialized locally. Reviewed 135 staged paths, including the empty secret placeholders in .env.example. Local credentials, backups, dependency directories, test artifacts and build output remain excluded. Added .gitattributes and set the Maven shell wrapper to executable with LF endings.
+
+This session is repository initialization only. Earlier no-remote and untracked-file notes are historical. No development branch, application changes, service restart or database operation. No tests rerun for this metadata-only change. Verify the published branch with git status -sb and git ls-remote origin refs/heads/main. Pending account recovery, email verification and CI work await a separate request.

@@ -1,0 +1,12 @@
+**
+!package*.json
+!*.ts
+!tsconfig.json
+!index.html
+!nginx.conf
+!src/
+!src/**
+!public/
+!public/**
+!e2e/
+!e2e/**

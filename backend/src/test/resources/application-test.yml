@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 3
+  jpa:
+    show-sql: false
+BALANCE_HUB_ALLOWED_ORIGINS: http://127.0.0.1:5173,http://127.0.0.1:5194
+# The integration suite registers many isolated fixtures from one loopback address.
+balancehub.limits.registrations: 100
+# Browser and API fixtures share one loopback address. Keep per-account failure limits.
+balancehub.limits.logins: 100

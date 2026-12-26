@@ -1,0 +1,61 @@
+# Local cutover candidate for docker-compose.yml. Requires the existing V10 volume.
+# Validate with config --quiet. Do not start alongside the host-based stack.
+services:
+  postgres:
+    ports: !reset []
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "balancehub_admin", "-d", "balancehub"]
+  migrate:
+    profiles: [maintenance]
+    build: ./backend
+    image: balancehub-backend:private
+    networks: [balancehub-network]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/balancehub
+      SPRING_FLYWAY_PASSWORD: ${SPRING_FLYWAY_PASSWORD:?Migration credential required}
+    command: ["--migrate"]
+    healthcheck: {disable: true}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+  api:
+    build: ./backend
+    image: balancehub-backend:private
+    depends_on:
+      postgres: {condition: service_healthy}
+    networks: [balancehub-network, web]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/balancehub
+      SPRING_DATASOURCE_USERNAME: balancehub_app
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Application credential required}
+      BALANCE_HUB_JWT_SECRET: ${BALANCE_HUB_JWT_SECRET:?JWT signing secret required}
+      BALANCE_HUB_ALLOWED_ORIGINS: http://127.0.0.1:${BH_WEB_PORT:-5196}
+      # Local loopback only. Retain Secure cookies for all HTTPS environments.
+      BALANCEHUB_SECURECOOKIE: "false"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+  frontend:
+    build: ./frontend
+    image: balancehub-frontend:private
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [web]
+    ports: ["127.0.0.1:${BH_WEB_PORT:-5196}:8080"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+networks:
+  balancehub-network:
+    internal: true
+  web: {}
+volumes:
+  balancehub_data:
+    external: true
+    name: balancehub_data

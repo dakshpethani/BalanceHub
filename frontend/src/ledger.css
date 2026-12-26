@@ -1,0 +1,129 @@
+.sync-badge:not(:empty) {
+  position: absolute;
+  top: -8px;
+  left: 14px;
+  border-radius: 1rem;
+  background: #86351d;
+  color: white;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.ledger {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ledger a,
+.ledger button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 750;
+  color: #056457;
+  cursor: pointer;
+}
+.ledger .personal strong {
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  letter-spacing: -0.04em;
+  color: #064b47;
+}
+.ledger .personal .totals {
+  border-color: #d9e9e7;
+}
+.ledger .personal .wallet-action {
+  border-radius: 12px;
+  background: #076357;
+  padding: 10px 18px;
+  color: white;
+}
+.ledger .personal .wallet-action + .wallet-action {
+  background: #e1f2ed;
+  color: #064b47;
+}
+.ledger .balance-banner {
+  background: linear-gradient(115deg, #064b47, #087266);
+  border-radius: 22px;
+  color: white;
+  padding: clamp(18px, 3vw, 36px);
+}
+.balance-banner h2 {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+  font-weight: 800;
+}
+.ledger .new-bill {
+  background: white;
+  padding: 10px 16px;
+  border-radius: 12px;
+  gap: 6px;
+}
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 10%;
+  padding-top: 18px;
+  margin-top: 20px;
+  border-top: 1px solid #ffffff52;
+}
+.totals span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 14px;
+}
+.totals b {
+  font-size: 21px;
+}
+.ledger .entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid #deeae6;
+  padding: 12px 0;
+  width: 100%;
+}
+.ledger .entry b {
+  font-size: 14px;
+  color: #304951;
+}
+.ledger small,
+.ledger time {
+  display: block;
+  font-size: 13px;
+  color: #536568;
+}
+.ledger h2 {
+  margin-bottom: 8px;
+}
+.ledger .awaiting {
+  border-left: 4px solid #dfa347;
+}
+.ledger .awaiting b {
+  display: block;
+}
+.ledger .panel {
+  min-width: 0;
+}
+.expenses .decision {
+  margin: 0 0 14px;
+}
+.expenses .decision button {
+  padding: 10px 14px;
+  border: 1px solid #91aba3;
+  border-radius: 12px;
+}
+.expenses .decision button.action {
+  margin: 0;
+  width: auto;
+}
+.expenses .decision p {
+  margin-bottom: 4px;
+}
+.expenses .decision [role="alert"] {
+  color: #95261f;
+}

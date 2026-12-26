@@ -1,0 +1,124 @@
+.connections {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.connections form,
+.connections fieldset,
+.connections .filters,
+.person {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.connections form {
+  align-items: flex-end;
+  margin-top: 18px;
+}
+.connections label {
+  flex: 1 1 230px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.connections input,
+.connections button {
+  font-size: 16px;
+  background: white;
+  border: 1px solid #a4bbb7;
+  border-radius: 11px;
+  padding: 10px 14px;
+  min-height: 46px;
+}
+.connections input {
+  margin-top: 6px;
+  width: 100%;
+  font-weight: 500;
+}
+.connections button {
+  cursor: pointer;
+  color: #165751;
+  font-weight: 700;
+  font-size: 14px;
+}
+.connections button:hover {
+  border-color: #07695f;
+}
+.connections button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.connections .primary,
+.connections [aria-pressed="true"] {
+  background: #07695f;
+  color: white;
+  border-color: #07695f;
+}
+.connections .danger,
+.connections [role="alert"] {
+  color: #9b2923;
+}
+.connections [role="status"],
+.connections [role="alert"] {
+  overflow-wrap: anywhere;
+  padding: 10px 14px;
+  border-left: 3px solid currentColor;
+  background: white;
+}
+.connections [role="status"] {
+  color: #07695f;
+}
+.connections .filters {
+  gap: 6px;
+}
+.filters button {
+  border-radius: 24px;
+  border-color: transparent;
+  padding: 8px 12px;
+}
+.person {
+  justify-content: space-between;
+  padding: 18px;
+}
+.person p {
+  margin-top: 0;
+}
+.person h2 {
+  overflow-wrap: anywhere;
+}
+.person a svg {
+  display: inline;
+}
+.connections a {
+  font-weight: 750;
+  color: #075c54;
+}
+.connections a:hover {
+  text-decoration: underline;
+}
+.person .initial {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  font-size: 19px;
+  font-weight: 800;
+  background: #dbf3ec;
+  color: #096a60;
+  border-radius: 50%;
+}
+.connections fieldset:empty {
+  display: none;
+}
+@media (max-width: 520px) {
+  .connections form button {
+    width: 100%;
+  }
+  .connections fieldset {
+    width: 100%;
+  }
+  .connections fieldset button {
+    flex: auto;
+  }
+}

@@ -1,0 +1,388 @@
+@import "tailwindcss";
+body {
+  font-family: "Manrope Variable", sans-serif;
+  color: #182e33;
+  background: #f7f9f9;
+}
+:is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #1463ad;
+  outline-offset: 2px;
+}
+.balance-banner a:focus-visible {
+  outline-color: #ffdc78;
+}
+.skip-link {
+  position: fixed;
+  top: -10rem;
+  left: 1rem;
+  z-index: 5;
+  background: white;
+  padding: 12px;
+  border-radius: 10px;
+}
+.skip-link:focus {
+  top: max(1rem, env(safe-area-inset-top));
+}
+.app-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-content:disabled {
+  opacity: 0.7;
+}
+.offline-notice {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 2;
+  background: #fff1ce;
+  color: #613700;
+  border: 1px solid #d4ac58;
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+.brand-row,
+.install {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.brand-row {
+  justify-content: space-between;
+}
+.install {
+  cursor: pointer;
+  color: #056457;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 750;
+}
+.brand {
+  min-height: 44px;
+}
+.app-content :is(button, summary) {
+  min-height: 44px;
+}
+.app-content summary {
+  padding-block: 12px;
+}
+.app-content input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #07695f;
+  vertical-align: middle;
+}
+.app-content label:has(input[type="checkbox"]) {
+  min-height: 44px;
+  align-content: center;
+}
+.app-content .ledger label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 899px) {
+  header,
+  main {
+    padding-inline-start: max(4%, env(safe-area-inset-left));
+    padding-inline-end: max(4%, env(safe-area-inset-right));
+  }
+}
+header,
+nav {
+  background: white;
+}
+header {
+  padding-block: calc(12px + env(safe-area-inset-top)) 12px;
+  border-bottom: 1px solid #e3e9e9;
+}
+.brand,
+.action,
+.note,
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+.brand {
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: -0.8px;
+}
+.brand span,
+.action {
+  background: #07695f;
+  color: white;
+  border-radius: 12px;
+  padding: 9px;
+}
+nav {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-evenly;
+  z-index: 1;
+  border-top: 1px solid #dee5e4;
+  padding: 6px env(safe-area-inset-right)
+    calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+}
+nav a {
+  color: #536568;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  font-size: clamp(10px, 2.8vw, 12px);
+  min-width: 44px;
+  min-height: 54px;
+  border-radius: 10px;
+  padding: 3px;
+}
+.active,
+nav a:hover,
+.badge {
+  background: #e0f3ed;
+  color: #056457;
+}
+main {
+  padding-block: 24px calc(96px + env(safe-area-inset-bottom));
+  max-width: 1190px;
+  margin: auto;
+}
+h1 {
+  font-size: clamp(21px, 3vw, 29px);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  outline: none;
+}
+.badge {
+  flex-shrink: 0;
+  border-radius: 99px;
+  font-size: 12px;
+  padding: 6px 13px;
+  font-weight: 750;
+}
+.hero {
+  position: relative;
+  background: linear-gradient(112deg, #e0f5ef, #c0e9dd);
+  border-radius: 24px;
+  overflow: hidden;
+  padding: clamp(20px, 4vw, 54px);
+  color: #113d39;
+}
+.hero h2 {
+  font-size: clamp(28px, 4vw, 54px);
+  font-weight: 850;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+.hero span {
+  color: #087568;
+}
+.hero p {
+  max-width: 365px;
+  margin: 16px 0 24px;
+  color: #365c59;
+}
+.hero img {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 40%;
+  max-height: 100%;
+  pointer-events: none;
+}
+.action {
+  width: fit-content;
+  min-height: 46px;
+  font-size: 14px;
+  padding: 12px 18px;
+  position: relative;
+  z-index: auto;
+}
+.action:hover {
+  background: #054b45;
+}
+.card,
+.panel {
+  position: relative;
+  background: white;
+  border: 1px solid #dfe7e5;
+  box-shadow: 0 3px 5px #17353104;
+  border-radius: 18px;
+  padding: 24px;
+}
+.card:hover {
+  border-color: #168878;
+}
+.tile {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: #dbf3ec;
+  color: #096a60;
+  border-radius: 14px;
+  margin-bottom: 22px;
+}
+.card:nth-child(2) .tile {
+  background: #fff0d7;
+  color: #955508;
+}
+.card:nth-child(3) .tile {
+  background: #edeaff;
+  color: #6252ac;
+}
+h3,
+.panel h2 {
+  font-size: 17px;
+  font-weight: 800;
+}
+.card p,
+.panel p,
+.note {
+  color: #536568;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.note {
+  margin-top: 28px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.note svg,
+.tile {
+  flex-shrink: 0;
+}
+@media (max-width: 1023px) {
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 36px 16px 14px;
+  }
+  .card > svg {
+    right: 12px;
+  }
+  .tile {
+    margin: 0;
+  }
+}
+@media (max-width: 639px) {
+  .hero img {
+    width: min(33%, 115px);
+    bottom: 2px;
+  }
+  .hero p {
+    font-size: 14px;
+    margin-bottom: 28px;
+  }
+  .action {
+    font-size: 13px;
+    padding: 10px 13px;
+  }
+}
+@media (max-width: 899px) {
+  html {
+    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 640px) {
+  .hero > div {
+    width: 58%;
+  }
+  .hero img {
+    width: 42%;
+    top: 0;
+    margin: auto 2%;
+  }
+}
+@media (min-width: 900px) {
+  header {
+    position: fixed;
+    overflow-y: auto;
+    inset: 0 auto 0 0;
+    width: 224px;
+    padding: 36px 18px;
+    border-right: 1px solid #e3e9e9;
+  }
+  .brand {
+    padding-left: 8px;
+  }
+  nav {
+    position: static;
+    flex-direction: column;
+    gap: 8px;
+    border: 0;
+    margin-top: 48px;
+  }
+  nav a {
+    flex-direction: row;
+    justify-content: start;
+    gap: 14px;
+    padding: 14px 18px;
+    font-size: 15px;
+  }
+  main {
+    margin-left: 224px;
+    padding-inline: 5%;
+    padding-top: 44px;
+  }
+}
+.account {
+  max-width: 480px;
+  padding: clamp(20px, 4vw, 36px);
+}
+.account h2 {
+  font-size: 22px;
+}
+.account label {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 20px;
+}
+.account input {
+  display: block;
+  border: 1px solid #849e98;
+  border-radius: 10px;
+  padding: 12px;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 500;
+  margin-top: 6px;
+}
+.account button,
+.account a,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  min-height: 44px;
+}
+.account > a,
+.account > button {
+  color: #056457;
+  font-weight: 750;
+  margin-top: 12px;
+}
+.account .action {
+  margin-top: 24px;
+  width: 100%;
+  justify-content: center;
+}
+.account button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+.account p {
+  overflow-wrap: anywhere;
+}
+.account [role="alert"] {
+  color: #a52b26;
+}
+.account [role="status"] {
+  color: #056457;
+}

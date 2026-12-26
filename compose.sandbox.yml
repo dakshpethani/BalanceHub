@@ -1,0 +1,79 @@
+# Disposable only. Use scripts/Test-PrivateStack.ps1. No host DB port or existing volume.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: balancehub_admin
+      POSTGRES_DB: balancehub
+      POSTGRES_PASSWORD: ${BH_TEST_ADMIN:?Missing disposable credentials}
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "balancehub_admin", "-d", "balancehub"]
+      interval: 3s
+      retries: 25
+      timeout: 3s
+  roles:
+    image: postgres:17
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [database]
+    environment:
+      PGPASSWORD: ${BH_TEST_ADMIN:?}
+      BH_APP: ${BH_TEST_APP:?}
+      BH_MIGRATION: ${BH_TEST_MIGRATION:?}
+    user: postgres
+    volumes:
+      - ./database/sandbox-roles.sql:/sandbox.sql:ro
+      - ./database/prepare-local-roles.sql:/prepare.sql:ro
+    command: ["psql","-Xw","-v","ON_ERROR_STOP=1","-h","db","-U","balancehub_admin","-d","balancehub","-f","/sandbox.sql"]
+  migrate:
+    build: ./backend
+    image: balancehub-backend:phase6
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      roles: {condition: service_completed_successfully}
+    networks: [database]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/balancehub
+      SPRING_FLYWAY_PASSWORD: ${BH_TEST_MIGRATION:?}
+    command: ["--migrate"]
+    healthcheck: {disable: true}
+  api:
+    image: balancehub-backend:phase6
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    networks: [database, web]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/balancehub
+      SPRING_DATASOURCE_USERNAME: balancehub_app
+      SPRING_DATASOURCE_PASSWORD: ${BH_TEST_APP:?}
+      BALANCE_HUB_JWT_SECRET: ${BH_TEST_JWT:?}
+      BALANCE_HUB_ALLOWED_ORIGINS: http://127.0.0.1:${BH_TEST_PORT:-5196}
+      # HTTP loopback test only. Keep production's Secure default.
+      BALANCEHUB_SECURECOOKIE: "false"
+  frontend:
+    image: balancehub-frontend:phase6
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    build: ./frontend
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [web]
+    ports:
+      - "127.0.0.1:${BH_TEST_PORT:-5196}:8080"
+networks:
+  web: {}
+  database:
+    internal: true

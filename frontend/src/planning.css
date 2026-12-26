@@ -1,0 +1,73 @@
+.budget-line,
+.plan-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #dce6e4;
+}
+.budget-line {
+  font-size: 0.92rem;
+  color: #095b52;
+}
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 18px;
+  margin: 18px 0;
+}
+.plan-grid span,
+.plan small {
+  display: block;
+  color: #536568;
+  font-size: 0.84rem;
+}
+.plan-grid b {
+  display: block;
+  font-size: 1.15rem;
+  color: #123a34;
+  font-variant-numeric: tabular-nums;
+}
+.plan summary {
+  color: #075c53;
+  cursor: pointer;
+  font-weight: 650;
+  padding: 14px 0;
+}
+.plan progress {
+  width: 100%;
+  accent-color: #07695f;
+}
+.plan p {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  margin: 10px 0;
+}
+.plan button {
+  min-height: 44px;
+  margin: 4px 6px 0 0;
+}
+.plan .plan-row > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.expenses.plan {
+  grid-template-columns: minmax(0, 1fr);
+}
+.expenses .split-mode button {
+  width: 33.333%;
+  min-width: 0;
+  padding-inline: 3px;
+}
+@media (max-width: 420px) {
+  nav:has(a[href="/budget"]) {
+    justify-content: start;
+    overflow-x: auto;
+    gap: 4px;
+  }
+  nav:has(a[href="/budget"]) a {
+    flex: 1 0 auto;
+  }
+}

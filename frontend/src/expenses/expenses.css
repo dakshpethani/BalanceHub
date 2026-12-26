@@ -1,0 +1,129 @@
+.expenses,
+.expenses form {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.expenses .panel {
+  padding: clamp(16px, 3vw, 30px);
+  overflow-wrap: anywhere;
+}
+.expenses h2 {
+  font-size: 21px;
+}
+.expenses label,
+.expenses legend {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 16px;
+  min-width: 0;
+}
+.expenses fieldset {
+  margin-top: 22px;
+}
+.expenses input:not([type="checkbox"]),
+.expenses select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #90aba5;
+  border-radius: 10px;
+  padding: 11px;
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  background: white;
+}
+.expenses button,
+.expenses a {
+  font-weight: 700;
+  color: #06594f;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.expenses button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.expenses button.action {
+  color: white;
+  justify-content: center;
+  width: 100%;
+  margin-top: 20px;
+}
+.expenses .split-mode {
+  display: flex;
+  border-radius: 12px;
+  background: #edf4f2;
+  margin: 14px 0;
+  padding: 4px;
+}
+.expenses .split-mode button {
+  width: 50%;
+  justify-content: center;
+  border-radius: 10px;
+}
+.expenses .split-mode button[aria-pressed="true"] {
+  color: white;
+  background: #07695f;
+}
+.expenses .share-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid #e3ebe8;
+  padding-block: 12px;
+}
+.expenses .share-line label {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  gap: 10px;
+  min-height: 44px;
+  flex: 1;
+}
+.expenses input[type="checkbox"] {
+  height: 20px;
+  width: 20px;
+  accent-color: #07695f;
+  flex: none;
+}
+.expenses .share-line input:not([type="checkbox"]) {
+  width: 42%;
+  max-width: 145px;
+  margin: 0;
+}
+.expenses .share-line strong {
+  white-space: nowrap;
+  text-align: right;
+}
+.expenses .share-line span {
+  min-width: 0;
+}
+.expenses small {
+  display: block;
+  color: #536568;
+  font-size: 13px;
+  font-weight: 500;
+}
+.expenses .panel p {
+  margin-bottom: 14px;
+}
+.expenses p[role="alert"] {
+  color: #9b2923;
+}
+@media (min-width: 1100px) {
+  .expenses form {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+  .expenses .summary {
+    position: sticky;
+    top: 30px;
+  }
+}
