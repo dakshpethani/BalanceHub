@@ -1,14 +1,16 @@
 # BalanceHub: Collaborative Expense Management System
 
+For real password recovery use [the registered account site on 5173](http://127.0.0.1:5173/login/recovery). The [Windows startup guide](docs/LOCAL_DEV_DOCKER.md#registered-email-recovery-on-windows) covers Gmail configuration and a no-send check. The UI reads delivery mode from the connected backend. The Docker sandbox on 5196 accepts only synthetic @example.test addresses for recovery.
+
 ## 2026-12-26 · Account recovery development branch
 
-This branch requires Flyway V12. Use only disposable tests described in docs/TESTING.md. Keep the existing local V10 database and API on their current version. The sandbox uses a synthetic inbox. The optional SMTP adapter has no configured provider. See docs/DEPLOYMENT.md before testing it.
+This branch requires Flyway V15. Use only disposable tests described in docs/TESTING.md. The existing local database is at V15. Use scripts/Start-Backend.ps1 -SmtpInbox for the verified host startup. The sandbox uses a synthetic inbox. See [email configuration](docs/EMAIL_CONFIGURATION.md) for production Gmail API and optional local SMTP. Use only authorized recipients for live tests. See docs/DEPLOYMENT.md before testing it.
 
 BalanceHub helps students, roommates, friends and families track personal funds, share expenses and reconcile payments made elsewhere. The receiver confirms receipt manually. BalanceHub neither moves money nor verifies bank balances. See the [feature audit](docs/PROJECT_STATUS.md) and [phase order](docs/ROADMAP.md).
 
 ## Running Phases 3–6 locally
 
-The existing balancehub_data database on 127.0.0.1:5435 is verified at V10. Start the current API as balancehub_app. Keep synthetic test accounts in disposable PostgreSQL. The following sandbox is separate.
+The existing balancehub_data database on 127.0.0.1:5435 is verified at V15. Start the current API as balancehub_app. Keep synthetic test accounts in disposable PostgreSQL. The following sandbox is separate.
 
 From the repository root in PowerShell with Docker Desktop running Linux containers, use the following command for a temporary demonstration.
 
@@ -18,7 +20,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-PrivateSt
 
 Wait for the sandbox prompt, then open http://127.0.0.1:5196 and register a synthetic account. Press Enter to end the demonstration. Omit -Interactive for automated smoke testing. Use -Port with an unused loopback port if necessary. No existing passwords are needed. All sandbox records disappear when the database stops.
 
-## Local V10 environment
+## Local V15 environment
 
 The existing local database has completed the [V8 cutover](docs/DATABASE_SECURITY.md). New installations must prepare roles and migrate first. Store the existing balancehub_app password as SPRING_DATASOURCE_PASSWORD and balancehub_migration password as SPRING_FLYWAY_PASSWORD in ignored .env. Supply only the matching secret to each process. POSTGRES_PASSWORD is for local administration. Normal startup validates the schema with Flyway disabled. Run migrations separately with `--migrate`.
 
@@ -139,7 +141,7 @@ Open Expenses, select the original bill and choose Report a problem under the af
 
 ## Shared updates and payment approvals
 
-Use the isolated V10 stack for this source. Open Notifications for persistent updates and read controls. The signed-in overview lists incoming payments under Pending approval. Confirm only after receiving money externally. Tracking starts enabled for payment submissions and receipts. Clear the wallet checkbox for money outside your tracked funds. Rejection and cancellation never create a refund.
+Use the isolated V15 stack for this source. Open Notifications for persistent updates and read controls. The signed-in overview lists incoming payments under Pending approval. Confirm only after receiving money externally. Tracking starts enabled for payment submissions and receipts. Clear the wallet checkbox for money outside your tracked funds. Rejection and cancellation never create a refund.
 
 ## Installing BalanceHub
 

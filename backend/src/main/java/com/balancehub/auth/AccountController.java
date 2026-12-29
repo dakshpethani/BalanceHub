@@ -20,13 +20,26 @@ class AccountController {
     private final Sessions sessions;
     private final Tokens tokens;
     private final boolean secure;
+    private final ClientAddress clients;
+    private final org.springframework.beans.factory.ObjectProvider<DeliveryJobs> jobs;
+    private final VerificationPolicy policy;
 
-    AccountController(Accounts accounts, Sessions sessions, Tokens tokens,
+    AccountController(Accounts accounts, Sessions sessions, Tokens tokens, ClientAddress clients,
+                      org.springframework.beans.factory.ObjectProvider<DeliveryJobs> jobs,
+                      VerificationPolicy policy,
                       @Value("${balancehub.secure-cookie:true}") boolean secure) {
         this.accounts = accounts;
         this.sessions = sessions;
         this.tokens = tokens;
         this.secure = secure;
+        this.clients = clients;
+        this.jobs=jobs;
+        this.policy=policy;
+    }
+
+    @PostMapping("/auth/recovery/mode")
+    ResponseEntity<Map<String,String>> recoveryMode() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("mode",policy.deliveryMode()));
     }
 
     record Registration(@Email @NotBlank @Size(max=254) String email,
@@ -42,7 +55,7 @@ class AccountController {
     record Rename(@NotBlank @Size(max=80) String displayName) {}
     record Grant(String accessToken, String tokenType, int expiresIn, Accounts.User user) {}
 
-    private static String normalize(String email) {
+    static String normalize(String email) {
         return email == null ? null : email.strip().toLowerCase(Locale.ROOT);
     }
 
@@ -54,16 +67,19 @@ class AccountController {
 
     @PostMapping("/auth/register")
     @ResponseStatus(HttpStatus.CREATED)
-    Accounts.User register(@Valid @RequestBody Registration form, HttpServletRequest request) {
+    @org.springframework.transaction.annotation.Transactional
+    public Accounts.User register(@Valid @RequestBody Registration form, HttpServletRequest request) {
         checkPassword(form.password());
         if (!SmtpDelivery.mailbox(form.email())) throw new Failure(400,"INVALID_EMAIL");
-        return accounts.register(request.getRemoteAddr(),form.email(),form.displayName(),form.password());
+        var user=accounts.register(clients.of(request),form.email(),form.displayName(),form.password());
+        if(policy.deliveryMode().equals("email")) jobs.getObject().enqueue(user.id(),user.email(),"verify");
+        return user;
     }
 
     @PostMapping("/auth/login")
     Grant login(@Valid @RequestBody Login form, HttpServletRequest request, HttpServletResponse response) {
         checkPassword(form.password());
-        return grant(accounts.login(request.getRemoteAddr(),form.email(),form.password()),response);
+        return grant(accounts.login(clients.of(request),form.email(),form.password()),response);
     }
 
     @PostMapping("/auth/refresh")

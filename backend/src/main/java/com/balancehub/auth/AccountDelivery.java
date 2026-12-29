@@ -1,20 +1,20 @@
 package com.balancehub.auth;
 
-import jakarta.annotation.PreDestroy;
 import jakarta.mail.internet.InternetAddress;
+import com.balancehub.notification.OutboundMail;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import java.io.IOException;
 import java.nio.file.*;
-import java.util.concurrent.*;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Component;
 
-interface AccountDelivery {
+public interface AccountDelivery {
     void send(String purpose,String email,String code);
-    default void dispatch(Runnable task) { task.run(); }
+    default boolean queued() { return false; }
+    default boolean accepts(String email) { return true; }
 }
 
 @Component
@@ -27,8 +27,12 @@ class LocalDelivery implements AccountDelivery {
         this.inbox=Path.of(directory);
     }
 
+    public boolean accepts(String email) {
+        return email.matches("[a-z0-9][a-z0-9._+-]{0,63}@example[.]test");
+    }
+
     public void send(String purpose,String email,String code) {
-        if(!email.matches("[a-z0-9][a-z0-9._+-]{0,63}@example[.]test")) return;
+        if(!accepts(email)) return;
         try {
             Files.createDirectories(inbox);
             Path tmp=Files.createTempFile(inbox,"delivery-",".tmp");
@@ -42,19 +46,44 @@ class LocalDelivery implements AccountDelivery {
 
 @Component
 @Profile("smtp-inbox")
-class SmtpDelivery implements AccountDelivery {
+class AccountMailer implements AccountDelivery {
+    private final OutboundMail mail;
+    AccountMailer(OutboundMail mail) { this.mail=mail; }
+    public boolean queued() { return true; }
+
+    public void send(String purpose,String email,String code) {
+        if(purpose.equals("changed")) {
+            mail.sendEmail(email,"BalanceHub | Your password was changed",
+                "BalanceHub account security\n\nYour password has been changed and previous sessions have been signed out."+
+                "\n\nIf you did not make this change, secure your email account and reset your BalanceHub password immediately."+
+                "\n\nNever share passwords or account codes.");
+            return;
+        }
+        boolean reset=purpose.equals("reset");
+        String subject=reset?"Reset your BalanceHub password":"Welcome to BalanceHub | Verify your email";
+        String instruction=reset?"Use this code to reset your password.":"Use this code to verify your email and finish setting up your account.";
+        mail.sendEmail(email,subject,"BalanceHub\n\n"+instruction+"\n\n"+code+
+            "\n\nThis code expires in 15 minutes. Never share it with anyone."+
+            "\nIf you did not request this email, you can ignore it.\n\nBalanceHub account security");
+    }
+}
+
+@Component
+@Profile("smtp-inbox")
+@ConditionalOnProperty(name="balancehub.mail.provider",havingValue="smtp")
+class SmtpDelivery implements OutboundMail {
     private final JavaMailSenderImpl sender;
     private final String from;
-    private final ThreadPoolExecutor queue=new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(64),Thread.ofPlatform().name("account-mail").daemon().factory(),
-            new ThreadPoolExecutor.AbortPolicy());
-
     SmtpDelivery(@Value("${BH_SMTP_HOST}") String host,
                  @Value("${BH_SMTP_USER}") String user,
                  @Value("${BH_SMTP_PASSWORD}") String password,
                  @Value("${BH_SMTP_FROM}") String from) {
-        if (host.isBlank() || user.isBlank() || password.isBlank() || !mailbox(from))
-            throw new IllegalArgumentException("Invalid SMTP configuration");
+        if (host.isBlank()) throw new IllegalArgumentException("Invalid BH_SMTP_HOST");
+        if (user.isBlank()) throw new IllegalArgumentException("Invalid BH_SMTP_USER");
+        if (password.isBlank()) throw new IllegalArgumentException("Invalid BH_SMTP_PASSWORD");
+        if (!mailbox(from)) throw new IllegalArgumentException("Invalid BH_SMTP_FROM");
+        if (host.equalsIgnoreCase("smtp.gmail.com") && !user.equalsIgnoreCase(from))
+            throw new IllegalArgumentException("Invalid BH_SMTP_USER or BH_SMTP_FROM");
         this.from=from;
         sender=new JavaMailSenderImpl();
         sender.setHost(host);
@@ -81,36 +110,22 @@ class SmtpDelivery implements AccountDelivery {
         }
     }
 
-    // Queue the lookup too, so unknown accounts and SMTP failures have the same HTTP response.
-    public void dispatch(Runnable task) {
-        try {
-            queue.execute(()->{
-                try { task.run(); }
-                catch(RuntimeException failure) {
-                    LoggerFactory.getLogger(SmtpDelivery.class).warn("Account delivery failed");
-                }
-            });
-        } catch(RejectedExecutionException full) {
-            throw new Problems.Failure(503,"DELIVERY_UNAVAILABLE");
-        }
+    public void sendEmail(String recipient,String subject,String body,String key) {
+        sender.send(message(from,recipient,subject,body));
     }
 
-    @PreDestroy
-    void stop() { queue.shutdownNow(); }
-
-    public void send(String purpose,String email,String code) {
-        sender.send(message(from,purpose,email,code));
+    void checkConnection() throws jakarta.mail.MessagingException {
+        sender.testConnection();
     }
 
-    static SimpleMailMessage message(String from,String purpose,String email,String code) {
-        if (!mailbox(email)) throw new IllegalArgumentException("Invalid recipient");
+    static SimpleMailMessage message(String from,String recipient,String subject,String body) {
+        if (!mailbox(recipient) || from.equalsIgnoreCase(recipient) || subject.chars().anyMatch(Character::isISOControl))
+            throw new IllegalArgumentException("Invalid mail header");
         var message=new SimpleMailMessage();
         message.setFrom(from);
-        message.setTo(email);
-        String action=purpose.equals("reset")?"reset your password":"verify your email";
-        message.setSubject("BalanceHub - "+action);
-        message.setText("Enter this code in BalanceHub to "+action+":\n\n"+code+
-                "\n\nIt expires in 15 minutes. Never share this code. If you did not request it, ignore this email.");
+        message.setTo(recipient);
+        message.setSubject(subject);
+        message.setText(body);
         return message;
     }
 }

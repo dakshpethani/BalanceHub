@@ -23,12 +23,16 @@ import static com.balancehub.auth.Problems.Failure;
 class AccountActionController {
     private final AccountActions actions;
     private final AccountDelivery delivery;
+    private final DeliveryJobs jobs;
+    private final ClientAddress clients;
     private final AccountLimits limits;
     private final Accounts accounts;
 
-    AccountActionController(AccountActions actions, AccountDelivery delivery, AccountLimits limits, Accounts accounts) {
+    AccountActionController(ClientAddress clients, AccountActions actions, DeliveryJobs jobs, AccountDelivery delivery, AccountLimits limits, Accounts accounts) {
         this.actions=actions;
         this.delivery=delivery;
+        this.jobs=jobs;
+        this.clients=clients;
         this.limits=limits;
         this.accounts=accounts;
     }
@@ -37,13 +41,17 @@ class AccountActionController {
         String purpose=actor==null?"reset":"verify";
         limits.check("request:"+ip,20);
         limits.check(purpose+":"+email,4);
-        delivery.dispatch(()->{
+        if(!delivery.accepts(email)) return;
+        if(delivery.queued()) jobs.request(actor,email,purpose);
+        else {
             String code=actions.issue(actor,email,purpose);
             if(code!=null) delivery.send(purpose,email,code);
-        });
+        }
     }
 
-    record Request(@NotBlank @Email @Size(max=254) String email) {}
+    record Request(@NotBlank @Email @Size(max=254) String email) {
+        Request { email=AccountController.normalize(email); }
+    }
     record Confirmation(@NotBlank @Pattern(regexp="[A-Za-z0-9_-]{43}") String code) {}
     record Reset(@NotBlank @Pattern(regexp="[A-Za-z0-9_-]{43}") String code,
                  @NotBlank @Size(max=72) String password) {}
@@ -51,27 +59,27 @@ class AccountActionController {
     @PostMapping("/auth/recovery/request")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void request(@Valid @RequestBody Request form,HttpServletRequest request) {
-        issue(null,form.email().strip().toLowerCase(Locale.ROOT),request.getRemoteAddr());
+        issue(null,form.email(),clients.of(request));
     }
 
     @PostMapping("/auth/recovery/confirm")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void reset(@Valid @RequestBody Reset form,HttpServletRequest request) {
         AccountController.checkPassword(form.password());
-        limits.check("confirm:"+request.getRemoteAddr(),30);
+        limits.check("confirm:"+clients.of(request),30);
         actions.confirm(null,form.code(),form.password());
     }
 
     @PostMapping("/users/me/verification")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void requestVerification(@AuthenticationPrincipal UUID actor,HttpServletRequest request) {
-        issue(actor,accounts.profile(actor).email(),request.getRemoteAddr());
+        issue(actor,accounts.profile(actor).email(),clients.of(request));
     }
 
     @PostMapping("/users/me/verification/confirm")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void verify(@AuthenticationPrincipal UUID actor,@Valid @RequestBody Confirmation form,HttpServletRequest request) {
-        limits.check("confirm:"+request.getRemoteAddr(),30);
+        limits.check("confirm:"+clients.of(request),30);
         actions.confirm(actor,form.code(),null);
     }
 }
@@ -83,9 +91,11 @@ class AccountActions {
     private final Accounts accounts;
     private final SecureRandom random=new SecureRandom();
 
-    AccountActions(JdbcTemplate db,Accounts accounts) {
+    private final VerificationPolicy policy;
+    AccountActions(JdbcTemplate db,Accounts accounts,VerificationPolicy policy) {
         this.db=db;
         this.accounts=accounts;
+        this.policy=policy;
     }
 
     static String digest(String code) {
@@ -135,10 +145,26 @@ class AccountActions {
             UPDATE account_challenges SET used_at=clock_timestamp()
             WHERE user_id=? AND purpose=? AND token_hash=? AND used_at IS NULL AND expires_at>clock_timestamp()
             """,user,purpose,hash)!=1) throw invalid();
+        db.update("""
+            UPDATE account_delivery SET next_attempt=NULL,delivery_status='CANCELLED'
+            WHERE email_hash=(SELECT encode(sha256(convert_to(email,'UTF8')),'hex') FROM users WHERE id=?)
+            AND next_attempt IS NOT NULL AND purpose IN ('verify','reset') AND (? OR purpose='verify')
+            """,user,reset);
         if(reset) {
             db.update("UPDATE users SET password_hash=?,updated_at=now() WHERE id=?",accounts.encodePassword(password),user);
             db.update("UPDATE refresh_sessions SET revoked_at=now() WHERE user_id=? AND revoked_at IS NULL",user);
             db.update("UPDATE account_challenges SET used_at=now() WHERE user_id=? AND used_at IS NULL",user);
+            if(policy.deliveryMode().equals("email")) {
+                // Commit the security notice with the password change. No activity opt-in is needed.
+                db.update("""
+                    INSERT INTO account_delivery(email_hash,purpose,actor,request_id,next_attempt)
+                    SELECT encode(sha256(convert_to(email,'UTF8')),'hex'),'changed',id,?,clock_timestamp()
+                    FROM users WHERE id=?
+                    ON CONFLICT(email_hash,purpose) DO UPDATE SET actor=excluded.actor,
+                    request_id=excluded.request_id,requested_at=excluded.requested_at,attempts=0,
+                    next_attempt=excluded.next_attempt,delivery_status='QUEUED',failure_reason=NULL,accepted_at=NULL
+                    """,UUID.randomUUID(),user);
+            }
         } else {
             db.update("UPDATE users SET email_verified_at=now(),updated_at=now() WHERE id=?",user);
         }

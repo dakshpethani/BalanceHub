@@ -5,9 +5,28 @@ import org.springframework.mock.env.MockEnvironment;
 import static org.assertj.core.api.Assertions.*;
 
 class AccountDeliveryTest {
+    @Test void onlyTrustAnExplicitProxyWithOneAddress() {
+        var req=new org.springframework.mock.web.MockHttpServletRequest();
+        req.setRemoteAddr("192.0.2.1");
+        req.addHeader("X-Forwarded-For","198.51.100.9");
+        assertThat(new ClientAddress("").of(req)).isEqualTo("192.0.2.1");
+        var trusted=new ClientAddress("192.0.2.1");
+        assertThat(trusted.of(req)).isEqualTo("198.51.100.9");
+        req.addHeader("X-Forwarded-For","203.0.113.1");
+        assertThat(trusted.of(req)).isEqualTo("192.0.2.1");
+        req.removeHeader("X-Forwarded-For");
+        req.addHeader("X-Forwarded-For","example.test, 192.0.2.1");
+        assertThat(trusted.of(req)).isEqualTo("192.0.2.1");
+        assertThatThrownBy(()->new ClientAddress("*")).isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test void smtpRequiresVerificationAndCannotUseLocalInbox() {
         var env=new MockEnvironment().withProperty("balancehub.require-verification","false");
+        assertThat(new VerificationPolicy(env).deliveryMode()).isEqualTo("disabled");
+        env.setActiveProfiles("local-inbox");
+        assertThat(new VerificationPolicy(env).deliveryMode()).isEqualTo("test");
         env.setActiveProfiles("smtp-inbox");
+        assertThat(new VerificationPolicy(env).deliveryMode()).isEqualTo("email");
         assertThat(new VerificationPolicy(env).required()).isTrue();
         env.setActiveProfiles("smtp-inbox","local-inbox");
         assertThatThrownBy(()->new VerificationPolicy(env)).isInstanceOf(IllegalStateException.class);
@@ -36,21 +55,27 @@ class AccountDeliveryTest {
                     return command==null || command.equals("QUIT");
                 }
             });
-            assertThatThrownBy(()->mail.send("reset","recipient@example.test","synthetic-code"))
+            assertThatThrownBy(()->mail.sendEmail("recipient@example.test","Reset","synthetic-code"))
                 .isInstanceOf(org.springframework.mail.MailException.class);
             assertThat(refused.get()).isTrue();
-        } finally { mail.stop(); }
+        }
     }
 
     @Test void singleRecipientAndSeparatePurposes() {
         String from="sender@example.test", email="user@example.test";
-        var reset=SmtpDelivery.message(from,"reset",email,"synthetic-code");
+        var reset=SmtpDelivery.message(from,email,"Reset","synthetic-code");
+        assertThatThrownBy(()->SmtpDelivery.message(from,from,"Reset","synthetic-code")).isInstanceOf(IllegalArgumentException.class);
         assertThat(reset.getTo()).containsExactly(email);
         assertThat(reset.getSubject()).doesNotContain("synthetic-code");
-        assertThat(reset.getText()).contains("reset your password","synthetic-code","15 minutes");
-        assertThat(SmtpDelivery.message(from,"verify",email,"sample").getText()).contains("verify your email");
+        assertThat(reset.getText()).contains("synthetic-code");
+        var resend=new ResendDelivery(new tools.jackson.databind.ObjectMapper(),from,"mock-key");
+        var request=resend.request(email,"Verify","sample","event-id");
+        assertThat(request.uri().toString()).isEqualTo("https://api.resend.com/emails");
+        assertThat(request.headers().firstValue("Idempotency-Key")).contains("event-id");
+        assertThatThrownBy(()->resend.request(email,"subject\r\nBcc: other","body","key"))
+            .isInstanceOf(IllegalArgumentException.class);
         for(String invalid:new String[]{email+","+from,email+"\r\nBcc: "+from,"User <"+email+">"})
-            assertThatThrownBy(()->SmtpDelivery.message(from,"verify",invalid,"sample"))
+            assertThatThrownBy(()->SmtpDelivery.message(from,invalid,"Verify","sample"))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(()->new SmtpDelivery("smtp.example.test","user","",from))
             .isInstanceOf(IllegalArgumentException.class);

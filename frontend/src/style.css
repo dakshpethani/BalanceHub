@@ -386,3 +386,79 @@ h3,
 .account [role="status"] {
   color: #056457;
 }
+.auth-page {
+  max-width: 512px;
+  padding: max(24px, env(safe-area-inset-top)) 16px
+    max(32px, env(safe-area-inset-bottom));
+}
+.auth-page .brand {
+  width: fit-content;
+  margin: clamp(0px, 5vh, 60px) auto 24px;
+}
+.auth-page .account {
+  box-shadow: 0 12px 36px #1735310a;
+}
+.auth-page input:focus {
+  border-color: #07695f;
+}
+.account .forgot-link,
+.auth-page .auth-alternate {
+  display: flex;
+  color: #056457;
+  font-weight: 750;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.account .forgot-link {
+  width: fit-content;
+  margin: 4px 0 0 auto;
+}
+.account .forgot-link + .action {
+  margin-top: 8px;
+}
+.auth-page .auth-alternate {
+  justify-content: center;
+}
+.auth-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+.account .auth-actions button,
+.account > button.action {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 750;
+  justify-content: center;
+  border-radius: 12px;
+}
+.account > button.action {
+  margin-top: 24px;
+  color: white;
+}
+.account .auth-secondary {
+  width: 100%;
+  justify-content: center;
+  border: 1px solid #85b7ac;
+  background: #f2faf7;
+  color: #065c51;
+  border-radius: 12px;
+  font-weight: 700;
+  margin-top: 12px;
+}
+.account .auth-secondary:disabled {
+  opacity: 1;
+  color: #516561;
+  border-color: #d5e1de;
+  background: #f5f8f7;
+  cursor: not-allowed;
+}
+.auth-back {
+  color: #056457;
+}
+.auth-back:hover,
+.auth-secondary:enabled:hover {
+  background: #e2f3ef;
+}

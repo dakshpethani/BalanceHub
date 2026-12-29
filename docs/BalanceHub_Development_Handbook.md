@@ -4,7 +4,7 @@
 
 ## Running Phases 3–6 locally
 
-The existing balancehub_data database on 127.0.0.1:5435 is verified at V10. Start the current API as balancehub_app. Keep synthetic test accounts in disposable PostgreSQL. The following sandbox is separate.
+The existing balancehub_data database on 127.0.0.1:5435 is verified at V14. Start the current API as balancehub_app. Keep synthetic test accounts in disposable PostgreSQL. The following sandbox is separate.
 
 From the repository root in PowerShell with Docker Desktop running Linux containers, use the following command for a temporary demonstration.
 
@@ -14,12 +14,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-PrivateSt
 
 Wait for the sandbox prompt, then open http://127.0.0.1:5196 and register a synthetic account. Press Enter to end the demonstration. Omit -Interactive for automated smoke testing. Use -Port with an unused loopback port if necessary. No existing passwords are needed. All sandbox records disappear when the database stops.
 
-Use the sandbox for synthetic tests and the local V10 stack for normal development.
+Use the sandbox for synthetic tests and the [local V14 stack with Gmail](LOCAL_DEV_DOCKER.md#registered-email-recovery-on-windows) for normal development.
 
 ## Database security phase
 
-The preserved local database is already on V10. Follow the [cutover instructions](DATABASE_SECURITY.md) only for a fresh installation or a verified V7 database. Store the existing balancehub_app password as SPRING_DATASOURCE_PASSWORD and balancehub_migration password as SPRING_FLYWAY_PASSWORD in ignored .env. Supply only the matching secret to each process. POSTGRES_PASSWORD is for local administration. Normal startup validates the schema with Flyway disabled. Run migrations separately with `--migrate`.
-
+The preserved local database is already on V14. Follow the [cutover instructions](DATABASE_SECURITY.md) only when applicable to a new installation or verified earlier version. Store the existing balancehub_app password as SPRING_DATASOURCE_PASSWORD and balancehub_migration password as SPRING_FLYWAY_PASSWORD in ignored .env. Supply only the matching secret to each process. POSTGRES_PASSWORD is for local administration. Normal startup validates the schema with Flyway disabled. Use only the separate authorized migration workflow for schema changes.
 
 **Owner:** Daksh Pethani  
 **Environment:** Windows 11, VS Code + Codex, PowerShell  
@@ -95,15 +94,16 @@ docker compose ps
 ```
 
 ```powershell
-# Terminal 2 — backend: set required process env first (Section 7)
-Set-Location C:\Users\DELL\BalanceHub\backend
-.\mvnw.cmd spring-boot:run
+# Terminal 2 — backend with registered email delivery (Section 7)
+Set-Location C:\Users\DELL\BalanceHub
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Backend.ps1 -SmtpInbox
 ```
 
 ```powershell
 # Terminal 3 — frontend: dependencies must already be installed
 Set-Location C:\Users\DELL\BalanceHub\frontend
-npm.cmd run dev
+$env:BALANCEHUB_API_TARGET='http://127.0.0.1:8080'
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
 To close: send the closing prompt, review and checkpoint changes, stop frontend/backend using Ctrl+C in their own terminals, then:
@@ -395,44 +395,22 @@ java -version
 .\mvnw.cmd -version
 ```
 
-For the dev profile, set environment variables in this same terminal; Spring Boot does not automatically load the root Compose .env file unless the actual project explicitly configures that. Use the actual approved local values.
+Follow the [Gmail configuration and mode check](LOCAL_DEV_DOCKER.md#registered-email-recovery-on-windows). After rebuilding the backend, run from the repository root in a fresh PowerShell terminal with 8080 free.
 
 ```powershell
-$env:SPRING_PROFILES_ACTIVE = 'dev'
-$env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://localhost:5435/balancehub'
-$env:SPRING_DATASOURCE_USERNAME = 'balancehub_app'
-$env:BALANCE_HUB_ALLOWED_ORIGINS = 'http://127.0.0.1:5173,http://localhost:5173'
-
-# Only if not already securely configured in this process:
-# These prompts are masked; do not print the resulting variables.
-$pw = Read-Host 'balancehub_app password' -AsSecureString
-$env:SPRING_DATASOURCE_PASSWORD = [System.Net.NetworkCredential]::new('', $pw).Password
-Remove-Variable pw
-# Local dev only. Generate a new signing key for this process.
-$bytes = New-Object byte[] 32
-$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-$rng.Dispose()
-$env:BALANCE_HUB_JWT_SECRET = [Convert]::ToBase64String($bytes)
-Remove-Variable bytes
-
-
-.\mvnw.cmd spring-boot:run
+Set-Location C:\Users\DELL\BalanceHub
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Start-Backend.ps1 -SmtpInbox
 ```
 
-The temporary local key invalidates outstanding access tokens after a restart. Production needs a stable, secret-managed Base64 signing key. Environment variables are still process-readable; this is a local development pattern, not production secret management. Use an existing trusted, ignored startup script if Codex creates one and you have reviewed it. Never paste actual secrets into commands that will be saved in terminal history. Close the terminal to clear these process environment settings after stopping the app.
-
-Health check in a separate terminal after startup:
+The launcher reads the ignored local environment and runs the schema and role checks before starting dev,smtp-inbox. Keep the existing signing key. Starting dev alone leaves email disabled. In another terminal verify the API without requesting a code.
 
 ```powershell
-Invoke-RestMethod http://localhost:8080/actuator/health
+Invoke-RestMethod http://127.0.0.1:8080/actuator/health
+$headers=@{Origin='http://127.0.0.1:5173';'X-BalanceHub'='1'}
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8080/api/v1/auth/recovery/mode' -Headers $headers
 ```
 
-MP-003 returns {"status":"UP"} when healthy. Account routes are available under /api/v1. OpenAPI is only usable if implemented/allowed:
-- http://localhost:8080/v3/api-docs
-- Swagger UI path: confirm actual configuration; common default is /swagger-ui/index.html.
-
-The frontend communicates with the API; it must never access PostgreSQL directly.
+Expect UP and email. Open http://127.0.0.1:5173/login/recovery for registered accounts. Port 5196 is a separate test inbox.
 
 ### Backend Maven commands
 

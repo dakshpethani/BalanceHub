@@ -1,5 +1,9 @@
 # Product requirements
 
+## 2026-12-27 · Registered email delivery
+
+Activity email is off by default. Opted-in verified users can receive connection requests, shared expense requests and decisions, settlement review requests and confirmations, reminders and budget or low-funds alerts. In-app notifications continue regardless of email preference. Do not email historical, already read or obsolete requests. Registration sends one welcome message with verification instructions when delivery is configured. Password reset and verification do not require activity consent.
+
 ## 2026-12-26 · Verification and recovery
 
 When real email delivery is enabled, all accounts including existing accounts must verify before accessing financial features. Sign-in, sign-out, refresh, account profile, recovery and verification remain available. Unverified sessions cannot access connections, notifications, activity or financial endpoints. Verification unlocks the current session on the next request. Password reset does not verify an address.

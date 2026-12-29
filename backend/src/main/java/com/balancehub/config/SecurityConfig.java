@@ -72,7 +72,7 @@ class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(bearer, AnonymousAuthenticationFilter.class)
                 // Auth POSTs use the origin + custom header policy. Other writes require bearer tokens.
-                .csrf(csrf -> csrf.ignoringRequestMatchers(issueWrites).ignoringRequestMatchers(plan, auth, me, me+"/verification", me+"/verification/confirm", inbox+"/*/read",inbox+"/read-all", pairs + "/**", expenses,
+                .csrf(csrf -> csrf.ignoringRequestMatchers(issueWrites).ignoringRequestMatchers(plan, auth, me, me+"/verification", me+"/verification/confirm", inbox+"/*/read",inbox+"/email-preferences",inbox+"/read-all", pairs + "/**", expenses,
                         transactions,payments,payments+"/*/confirm",payments+"/*/dispute",payments+"/*/reject",payments+"/*/cancel",
                         shares+"approve",shares+"reject",shares+"cancel"))
                 .exceptionHandling(errors -> errors
@@ -100,8 +100,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,transactions).hasAuthority("APP_ACCESS")
                         .requestMatchers(HttpMethod.GET,issues+"*/disputes",issues+"*/corrections").hasAuthority("APP_ACCESS")
                         .requestMatchers(HttpMethod.POST,issueWrites).hasAuthority("APP_ACCESS")
-                        .requestMatchers(HttpMethod.GET,inbox,inbox+"/unread-count").hasAuthority("APP_ACCESS")
-                        .requestMatchers(HttpMethod.PATCH,inbox+"/*/read").hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.GET,inbox,inbox+"/email-preferences",inbox+"/unread-count").hasAuthority("APP_ACCESS")
+                        .requestMatchers(HttpMethod.PATCH,inbox+"/email-preferences",inbox+"/*/read").hasAuthority("APP_ACCESS")
                         .requestMatchers(HttpMethod.POST,inbox+"/read-all").hasAuthority("APP_ACCESS")
                         .requestMatchers(HttpMethod.POST,me+"/verification",me+"/verification/confirm").authenticated()
                         .requestMatchers(HttpMethod.GET,me).authenticated()

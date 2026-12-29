@@ -23,6 +23,19 @@ test("account lifecycle against isolated PostgreSQL", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText("Profile saved.");
   await page.reload();
   await expect(page.getByLabel("Display name")).toHaveValue("New name");
+  await page.goto("/notifications");
+  const activityEmail = page.getByLabel("Email me activity updates");
+  await expect(activityEmail).toBeEnabled();
+  await expect(activityEmail).not.toBeChecked();
+  await activityEmail.click();
+  await expect(activityEmail).toBeChecked();
+  await page.reload();
+  await expect(activityEmail).toBeChecked();
+  await activityEmail.click();
+  await expect(activityEmail).not.toBeChecked();
+  await page.goto("/profile");
+  // Let the reload finish rotating its HttpOnly refresh cookie before navigating again.
+  await expect(page.getByLabel("Display name")).toHaveValue("New name");
   expect(
     await page.evaluate(() => [
       localStorage.length,

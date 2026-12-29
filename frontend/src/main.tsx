@@ -1,3 +1,4 @@
+import { PublicPage, projectTitle, publicTitle } from "./PublicPages";
 import {
   StrictMode,
   useEffect,
@@ -6,6 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Account } from "./Account";
+import { Recovery } from "./Recovery";
 import { InstallButton, useOnline } from "./Pwa";
 import { Connections } from "./Connections";
 import { SyncBadge, Notifications } from "./Notifications";
@@ -20,6 +22,7 @@ import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
   Link,
+  Navigate,
   NavLink,
   Route,
   Routes,
@@ -27,9 +30,7 @@ import {
 } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
-  ArrowRight,
   ArrowLeft,
-  ArrowUpRight,
   ArrowLeftRight,
   LayoutDashboard,
   UsersRound,
@@ -38,10 +39,10 @@ import {
   CircleUserRound,
   ReceiptText,
   HandCoins,
-  ShieldCheck,
 } from "lucide-react";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
+import "./public.css";
 
 const navigation = [
   { path: "/", title: "Overview", icon: LayoutDashboard },
@@ -97,57 +98,15 @@ const steps = [
       "Pay the other person separately. The balance changes once they confirm receipt. BalanceHub never transfers money.",
   },
 ];
-function Overview() {
-  return (
-    <>
-      <section className="hero">
-        <div>
-          <h2>
-            Shared expenses,
-            <br />
-            <span>clear balances.</span>
-          </h2>
-          <p>
-            Keep track of what you owe and what’s owed to you, all in one place.
-          </p>
-          <Link className="action" to="/guide">
-            How it works <ArrowRight size={18} />
-          </Link>
-        </div>
-        <img src="/wallet.svg" alt="" />
-      </section>
-      <h2 className="mt-9 mb-4 text-xl font-extrabold">Getting started</h2>
-      <div className="grid gap-4 lg:grid-cols-3">
-        {steps.map(({ path, title, icon: Icon, summary }) => (
-          <Link className="card" key={path} to={path}>
-            <span className="tile">
-              <Icon />
-            </span>
-            <ArrowUpRight
-              className="absolute right-5 top-5 text-slate-500"
-              size={19}
-            />
-            <div>
-              <h3>{title}</h3>
-              <p>{summary}</p>
-            </div>
-          </Link>
-        ))}
-      </div>
-      <p className="note">
-        <ShieldCheck size={20} />
-        Pending shares don’t change balances. Payments happen outside
-        BalanceHub.
-      </p>
-    </>
-  );
-}
 function App() {
+  const { pathname } = useLocation();
+  const policy =
+    pathname === "/privacy" || pathname === "/terms" ? pathname : null;
   const online = useOnline();
   const user = useSyncExternalStore(subscribe, currentUser);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!online) return;
+    if (!online || policy) return;
     if (currentUser()) {
       void client.invalidateQueries();
       return;
@@ -155,36 +114,74 @@ function App() {
     refresh()
       .catch(() => {})
       .finally(() => setReady(true));
-  }, [online]);
-  const { pathname } = useLocation();
+  }, [online, policy]);
   const heading = useRef<HTMLHeadingElement>(null);
   const page = [...navigation, ...steps].find((item) => item.path === pathname);
-  const title = pathname.startsWith("/wallet")
-    ? "Personal wallet"
-    : (page?.title ??
-      (pathname === "/settlements"
-        ? "Payments"
-        : pathname.startsWith("/settlements/")
-          ? "Payment details"
-          : pathname === "/expenses"
-            ? "Expenses"
-            : pathname.startsWith("/expenses/")
-              ? "Expense details"
-              : pathname.startsWith("/connections/")
-                ? "Connection"
-                : pathname === "/register"
-                  ? "Create account"
-                  : pathname === "/login"
-                    ? "Sign in"
-                    : pathname === "/guide"
-                      ? "How it works"
-                      : "Page not found"));
+  const publicPath = policy ?? (pathname === "/" && !user ? "/" : null);
+  const title =
+    pathname === "/login/recovery"
+      ? "Password recovery"
+      : pathname.startsWith("/wallet")
+        ? "Personal wallet"
+        : (page?.title ??
+          (pathname === "/settlements"
+            ? "Payments"
+            : pathname.startsWith("/settlements/")
+              ? "Payment details"
+              : pathname === "/expenses"
+                ? "Expenses"
+                : pathname.startsWith("/expenses/")
+                  ? "Expense details"
+                  : pathname.startsWith("/connections/")
+                    ? "Connection"
+                    : pathname === "/register"
+                      ? "Create account"
+                      : pathname === "/login"
+                        ? "Sign in"
+                        : pathname === "/guide"
+                          ? "How it works"
+                          : "Page not found"));
   useEffect(() => {
-    document.title =
-      title + " · BalanceHub: Collaborative Expense Management System";
+    document.title = publicPath
+      ? publicTitle(publicPath)
+      : title + " · " + projectTitle;
     heading.current?.focus();
     window.scrollTo(0, 0);
-  }, [pathname, title]);
+  }, [pathname, title, publicPath]);
+  if (publicPath)
+    return (
+      <PublicPage
+        path={publicPath}
+        install={online ? <InstallButton /> : null}
+      />
+    );
+  if (["/login", "/register", "/login/recovery"].includes(pathname)) {
+    if (user) return <Navigate to="/profile" replace />;
+    return (
+      <main className="auth-page" id="content">
+        <Link className="brand" to="/">
+          <span>
+            <ArrowLeftRight size={23} />
+          </span>
+          BalanceHub
+        </Link>
+        {!online && (
+          <p className="offline-notice" role="alert">
+            Reconnect to continue.
+          </p>
+        )}
+        <fieldset className="app-content" disabled={!online}>
+          {!ready ? (
+            <p role="status">Checking session…</p>
+          ) : pathname === "/login/recovery" ? (
+            <Recovery />
+          ) : (
+            <Account key={pathname} user={null} />
+          )}
+        </fieldset>
+      </main>
+    );
+  }
   if (user?.verificationRequired && !user.emailVerified)
     return (
       <main id="content">
@@ -315,19 +312,16 @@ function App() {
                 )
               }
             />
-            {["/login", "/register", "/profile"].map((path) => (
-              <Route
-                key={path}
-                path={path}
-                element={
-                  ready ? (
-                    <Account key={path + user?.id} user={user} />
-                  ) : (
-                    <p role="status">Checking session…</p>
-                  )
-                }
-              />
-            ))}
+            <Route
+              path="/profile"
+              element={
+                ready ? (
+                  <Account key={user?.id} user={user} />
+                ) : (
+                  <p role="status">Checking session…</p>
+                )
+              }
+            />
             {user && (
               <Route
                 path="/budget"
@@ -336,7 +330,7 @@ function App() {
             )}
             <Route
               path="/"
-              element={user ? <Dashboard userId={user.id} /> : <Overview />}
+              element={user ? <Dashboard userId={user.id} /> : null}
             />
             {user && (
               <Route path="/activity" element={<Activity userId={user.id} />} />

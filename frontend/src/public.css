@@ -1,0 +1,222 @@
+.public-site {
+  --ink: #103e3b;
+  --teal: #08685f;
+  color: var(--ink);
+  width: min(1136px, 92%);
+  margin: auto;
+  overflow-wrap: anywhere;
+  padding: max(16px, env(safe-area-inset-top)) 0
+    max(24px, env(safe-area-inset-bottom));
+}
+.public-site main {
+  padding: 0;
+  margin: 0;
+  max-width: none;
+}
+.public-site a:not(.action, .brand) {
+  color: var(--teal);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.public-site a:hover:not(.action) {
+  color: #003b35;
+}
+.public-bar,
+.public-links,
+.public-actions,
+.public-site footer,
+.public-site footer div {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 36px);
+  flex-wrap: wrap;
+}
+.public-bar,
+.public-site footer {
+  justify-content: space-between;
+}
+.public-bar {
+  margin-bottom: 20px;
+}
+.public-site .brand {
+  padding: 0;
+  gap: 10px;
+  font-size: 23px;
+}
+.public-site .brand img {
+  border-radius: 10px;
+}
+.public-links a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.public-site .public-links .login-link {
+  padding: 0 20px;
+  border: 1px solid #77aaa2;
+  border-radius: 12px;
+  text-decoration: none;
+}
+.intro {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  align-items: center;
+  border-radius: 28px;
+  overflow: hidden;
+  background: linear-gradient(115deg, #e0f6ef, #bee9df);
+  padding: clamp(25px, 5vw, 64px) 0 clamp(25px, 5vw, 64px)
+    clamp(22px, 5vw, 64px);
+}
+.intro h1 {
+  font-size: clamp(13px, 1.35vw, 16px);
+  letter-spacing: 0;
+  color: var(--teal);
+  line-height: 1.5;
+}
+.intro .headline {
+  font-size: clamp(32px, 4.55vw, 58px);
+  line-height: 1.1;
+  font-weight: 850;
+  letter-spacing: -0.055em;
+  margin: 20px 0;
+}
+.headline em {
+  font-style: normal;
+  color: var(--teal);
+}
+.intro p:not(.headline),
+.public-features p,
+.public-info p,
+.policy p {
+  line-height: 1.7;
+  color: #395957;
+}
+.intro p:not(.headline) {
+  max-width: 48ch;
+  font-size: clamp(15px, 1.6vw, 18px);
+}
+.intro img {
+  width: 100%;
+  height: auto;
+}
+.public-actions {
+  margin-top: 26px;
+  font-size: 14px;
+}
+.public-actions .action {
+  padding-inline: 24px;
+  font-size: 16px;
+}
+.public-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(24px, 5vw, 68px);
+  padding: 42px 2%;
+}
+.public-features svg {
+  color: var(--teal);
+  margin-bottom: 14px;
+  width: 27px;
+  height: 27px;
+}
+.public-site h2 {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+  margin-bottom: 10px;
+}
+.public-features p,
+.public-info p {
+  font-size: 15px;
+}
+.public-info,
+.policy {
+  background: white;
+  border: 1px solid #d8e6e3;
+  border-radius: 22px;
+  padding: clamp(20px, 4vw, 42px);
+}
+.public-info p {
+  max-width: 90ch;
+  margin-bottom: 12px;
+}
+.public-site footer {
+  padding: 28px 0;
+  font-size: 14px;
+}
+.public-site footer span {
+  display: block;
+  font-weight: 500;
+  margin-top: 6px;
+}
+.public-site .policy {
+  max-width: 800px;
+  margin: auto;
+}
+.policy h1 {
+  font-size: clamp(30px, 5vw, 44px);
+  letter-spacing: -0.04em;
+  margin: 22px 0 12px;
+  line-height: 1.15;
+}
+.policy h2 {
+  margin-top: 30px;
+}
+.policy p + p {
+  margin-top: 14px;
+}
+.policy code {
+  color: #06594f;
+  background: #e4f6f2;
+  border-radius: 5px;
+  padding: 1px 4px;
+}
+@media (max-width: 730px) {
+  .public-bar {
+    gap: 10px;
+  }
+  .public-links {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .public-links a {
+    font-size: 13px;
+  }
+  .public-site .public-links .login-link {
+    padding: 0 12px;
+  }
+  .intro {
+    display: block;
+    padding: 26px 20px 0;
+  }
+  .intro img {
+    max-width: 210px;
+    margin: 0 auto;
+  }
+  .public-actions {
+    gap: 16px;
+  }
+  .public-actions .action {
+    padding-inline: 16px;
+  }
+  .public-features {
+    grid-template-columns: 1fr;
+    padding-block: 28px;
+  }
+  .public-features article {
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    column-gap: 12px;
+  }
+  .public-features p {
+    grid-column: 2;
+  }
+  .public-site footer {
+    gap: 22px;
+  }
+}

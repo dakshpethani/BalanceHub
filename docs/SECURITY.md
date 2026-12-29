@@ -1,5 +1,19 @@
 # Security and privacy
 
+The recovery mode endpoint requires the existing trusted Origin and X-BalanceHub header. It accepts no address, performs no account lookup and returns only the delivery mode with caching disabled. Server-side restrictions apply even to direct requests. The test profile checks the synthetic address pattern before issuing a challenge and again before writing a file. An unsupported address receives the same generic acknowledgement. Client settings cannot enable SMTP. The production transport always uses a registered address resolved from the database.
+
+## 2026-12-27 · Registered email delivery
+
+The API never accepts an activity email destination, subject or template from the browser. Before dispatch the worker rechecks the notification owner's current database email, active status, verification, opt-in time and unread state. It checks pending/confirmed resource state and participant identity. Account jobs match the supplied lookup digest against the stored account and send only to its registered address. Only a single mailbox is allowed. Templates omit amounts, personal names, notes, categories and counterparties. No provider response bodies are logged. Opt-out stops unclaimed activity messages. It cannot recall mail already submitted.
+
+Production requires Gmail API using the sender-only gmail.send grant. See [OAuth setup](GMAIL_API_SETUP.md). Only the backend holds refresh credentials. Short-lived access tokens stay in process memory. HTTPS endpoints are fixed and redirects disabled. Never log HTTP headers, request bodies, provider responses or MIME content. Do not enable Java HTTP wire debugging. Reject missing configuration and revoked grants without bypassing verification. Local SMTP requires STARTTLS. Keep the synthetic inbox isolated.
+
+## 2026-12-27 · Account security
+
+The backend disables automatic forwarded-header handling. Registration, login and account actions use the direct peer unless its IP matches BH_TRUSTED_PROXIES. Only a single literal X-Forwarded-For value from an explicitly trusted peer is accepted. Multiple, malformed and comma-separated values fall back to the peer. Never trust an edge that appends client-supplied values or an address shared with untrusted clients. Login and registration remain process-local. Validate the actual proxy chain before public use.
+
+The account worker never stores plaintext codes in the queue. Unknown addresses receive the same admission and asynchronous processing as known addresses. Interrupted jobs have bounded retry leases. Avoid enabling real mail on restored copies with pending jobs. See the [recovery-code proposal](RECOVERY_CODES_PROPOSAL.md) for the unapproved lost-inbox flow.
+
 ## 2026-12-26 · Account recovery development branch
 
 Local test delivery accepts only synthetic @example.test addresses with a restricted local part. Never enable local-inbox for shared or public environments. Anyone with inbox access can reset these synthetic accounts. Codes use 32 random bytes, expire after 15 minutes and are single use. Only digests go into PostgreSQL. Plaintext files live in sandbox tmpfs or ignored test output. No mail provider is configured.
@@ -62,7 +76,7 @@ For every path and nested ID verify association and actor; no direct entity seri
 - BCrypt cost 12 with per-password salt. Passwords exceeding 72 UTF-8 bytes are rejected. Limits per 15 minutes are 20 registrations and 60 login attempts per remote IP and five failed logins per normalized account. The bounded process-local counters reset on restart and successful login clears the account counter. Tune balancehub.limits.registrations, logins and failures before pilot. Proxy deployments need trusted client IP handling.
 - HS256 with a Base64 environment key of at least 32 random bytes. Issuer balancehub, audience balancehub-api, UUID subject, 900-second lifetime. Profile reads and writes require ACTIVE status. Logout revokes refresh access. Already issued access tokens remain valid until expiry for active users.
 - Refresh uses 32 random bytes, SHA-256 at rest, seven-day absolute expiry and an HttpOnly SameSite=Lax cookie with Secure outside dev. Serialize rotations by user row, lock the token row and commit family revocation on replay. Do not log auth bodies, headers or cookie values.
-- No production email verification, recovery, distributed throttling or automated cleanup of expired sessions yet. Review before public release.
+- Verify provider delivery and production proxy behavior before public release. Review shared login and registration throttling.
 ## MP-006 connection access
 
 Only a valid active bearer principal can access pair endpoints. Scope reads and locks to pair members. A cookie alone grants no access. Limit each authenticated user to 20 invitation attempts per 24-hour window by default (balancehub.limits.invites). This bounded in-memory limit resets on restart. Include unsuccessful exact lookups in the limit. Do not record email in audit rows or return peer email. Invitation lookup still permits limited account discovery as noted above.

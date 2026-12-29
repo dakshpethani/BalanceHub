@@ -1,5 +1,32 @@
 # PostgreSQL data model and migration plan
 
+## 2026-12-29 · V15 mail outcomes
+
+The authorized Windows upgrade restored a fresh DPAPI backup into disposable PostgreSQL 17 before applying V15. All 22 existing application tables matched the baseline, including financial totals. All 15 packaged and source checksums, restricted roles, triggers and the runtime guard passed.
+
+Account delivery now tracks status, acceptance time and a restricted failure category. Completed legacy jobs with no known result remain UNKNOWN. The worker looks up the active recipient from users. Password changes enqueue a separate security notice. Notifications track email status and failure separately from their in-app state. ACCEPTED means the transport accepted submission. Only the recipient can confirm inbox receipt.
+
+## 2026-12-27 · Preserved database V14 upgrade
+
+Owner-authorized local upgrade completed on 2026-12-27. The preserved balancehub database on PostgreSQL 17.12, balancehub-db, balancehub_data, 127.0.0.1:5435 had V1 through V10 only. The new guard referenced account_challenges before V11 had run. All ten required security and delivery objects were absent. The read-only startup check blocked V10 with all four pending script names and all ten missing objects. The dedicated --migrate process applied V11 account_challenges, V12 account_rate_limits, V13 account_delivery_and_session_cleanup and V14 notification_email as balancehub_migration. No existing SQL file changed.
+
+Fresh full backup backups/balancehub-v10-20261227T080041902Z.dump.dpapi (126246 bytes, Windows CurrentUser DPAPI) was decrypted and restored into a disposable PostgreSQL 17 instance before the live upgrade. Rehearsal and live comparisons matched row counts and sorted record digests across all 20 original application tables, excluding only new columns. Expense, share, settlement, ledger and wallet amount totals matched in paise. Live checks found 4 users, 27 ledger entries and 32 wallet transactions. All 14 Flyway checksums match packaged and source SQL with zero failed or pending entries. All 23 public tables and four public functions belong to balancehub_migration. Both cleanup functions have fixed search paths and no PUBLIC execution. Six security triggers and the complete runtimeDatabaseGuard passed using balancehub_app. No runtime DDL or direct DELETE grant.
+
+See [local startup and migration](LOCAL_DEV_DOCKER.md) for the split between preflight and migration.
+
+
+## 2026-12-27 · Registered email delivery
+
+V14 adds users.activity_email_since and notifications.email_due_at, email_attempts and emailed_at. Existing rows are not backfilled. New notifications use the existing unique (user_id,event_key) constraint and become eligible after commit. An opt-in timestamp prevents replay on enable or re-enable. The due index covers unread rows below the attempt limit. Successful submission clears the due time. No new ledger or wallet writes are required.
+
+Workers claim one row at a time with an atomic UPDATE and SKIP LOCKED. A two-minute lease permits recovery after interruption. Three attempts maximum within 24 hours. SMTP may duplicate a message if the worker fails after acceptance but before recording success. Resend uses a stable notification ID for retries.
+
+## 2026-12-27 · Account security
+
+V13 adds account_delivery. Each address digest and purpose has at most one row. The verification actor is required for verify and null for reset. A new request replaces the request UUID and resets its attempt counter. Pending work is eligible for 15 minutes. Claims commit a new challenge digest and lease before the network call. The SMTP worker checks a matching active account created before the request and rechecks the verification actor. The queue contains no raw codes or plaintext addresses. Digests are still sensitive. Confirmation cancels outstanding verification work and a password reset cancels both purposes.
+
+Every minute, prune_account_records removes up to 250 expired refresh chain heads and 250 aged delivery rows. A predecessor must disappear before its successor is eligible. Subsequent runs advance long chains. Revoked but unexpired rows remain for replay detection. Cleanup also invokes the existing V12 limit pruning function. No financial history is affected.
+
 ## 2026-12-26 · Verification and recovery
 
 V12 adds account_rate_limits keyed by a SHA-256 digest of the purpose/address or operation/IP. PostgreSQL atomically advances attempts within a fixed 15-minute window. Expired rows are pruned in batches of at most 32 on limit checks. These records are independent of account challenges and the ledger.
@@ -12,7 +39,7 @@ V11 adds nullable users.email_verified_at and account_challenges keyed by (user_
 
 V9 and V10 have been applied locally after isolated rehearsal. Existing records retain OTHER and UNSPECIFIED defaults. Only planning limits, plan activation and membership state get new mutable grants. Settlement decision columns are writable alongside existing status fields. All new objects belong to balancehub_migration.
 
-V1–V10 are applied locally. V4 preserves UPI as historical method metadata. No payment integration tables were found. Preserve all settlement rows and migration checksums. Next migration number is V11. Review grants and recovery before any upgrade.
+V1–V14 are applied locally. V4 preserves UPI as historical method metadata. No payment integration tables were found. Preserve all settlement rows and migration checksums. Next migration number is V11. Review grants and recovery before any upgrade.
 
 Database: **balancehub**. PostgreSQL major: 17. Docker service postgres, container balancehub-db, host port 5435/internal 5432, maintenance role balancehub_admin, migrator balancehub_migration, runtime balancehub_app. Data volume balancehub_data under Compose project. See LOCAL_DEV_DOCKER.md. MP-005 applied V1__users_and_sessions.sql. MP-006 adds connections and audit_logs in V2. A partial unique index permits one unrevoked refresh row per family. MP-007 introduces V3 through V5. MP-008 uses the V3-V5 tables for approvals and dashboard reads. Approval locks the canonical pair before the conditional pending-share update. A unique share reference protects the immutable ledger. Decision state, ledger, notification, audit and replay result commit together. Dashboard reads use a repeatable-read snapshot and sum positive and negative pair nets separately with exact integers. MP-009 reuses the existing V4 and V5 tables. Under the connection lock, declarations deduct same-direction pending reservations from available debt. Confirmation locks the settlement after the pair, checks the latest posted debt and inserts one SETTLEMENT entry with sender as creditor and receiver as debtor. Status, ledger, audit, notification and replay response share a transaction. Cancellation and rejection only release the reservation and record the decision.
 

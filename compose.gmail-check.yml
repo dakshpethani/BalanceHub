@@ -1,0 +1,11 @@
+# No-send startup check only. Overlay for the disposable sandbox.
+services:
+  api:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      BH_EMAIL_PROVIDER: gmail-api
+      BH_GMAIL_CLIENT_ID: synthetic
+      BH_GMAIL_CLIENT_SECRET: synthetic
+      BH_GMAIL_REFRESH_TOKEN: synthetic
+      BH_GMAIL_FROM: sender@example.test
+      BALANCEHUB_SECURECOOKIE: "true"

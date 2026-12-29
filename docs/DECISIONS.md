@@ -1,5 +1,17 @@
 # Architecture decisions and open questions
 
+## 2026-12-27 · Backend selects account delivery
+
+The owner approved a bodyless POST /api/v1/auth/recovery/mode with the existing auth origin and custom header checks. Use a single frontend build for all modes. The running API selects email, test or disabled from the active profiles. Unknown responses cannot enable email. The host and disposable sandbox retain separate databases. Authorization for a single controlled reset was specific to this run.
+
+## 2026-12-27 · Registered email delivery
+
+Owner approved one opt-in activity email setting under Notifications and an optional Resend HTTPS adapter for future deployment. Keep the smtp-inbox profile switch for both transports and BH_SMTP_FROM as sender only. Reuse committed notifications as the activity outbox. Registration uses the existing challenge queue. V14 is authorized on disposable PostgreSQL only. No real messages or cloud changes in this work.
+
+## 2026-12-27 · Account security
+
+The owner will set SMTP values locally and authorize a controlled recipient separately. Credentials alone do not authorize delivery. The owner requested a [separate recovery-code design](RECOVERY_CODES_PROPOSAL.md) for review only. Existing verification rules continue. No persistent migration or publication was requested.
+
 **BalanceHub: Collaborative Expense Management System**
 
 ## 2026-12-26 · Account recovery development branch

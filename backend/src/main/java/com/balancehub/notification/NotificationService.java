@@ -14,6 +14,24 @@ class NotificationService {
     private final JdbcClient db;
     NotificationService(JdbcClient db) { this.db=db; }
 
+    record Preference(boolean enabled) {}
+
+    Preference preference(UUID actor) {
+        return db.sql("SELECT activity_email_since IS NOT NULL AS enabled FROM users WHERE id=? AND status='ACTIVE'")
+                .param(actor).query(Preference.class).optional().orElseThrow(()->new Failure(401,"UNAUTHENTICATED"));
+    }
+
+    @Transactional
+    public Preference preference(UUID actor,boolean enabled) {
+        active(actor);
+        db.sql("""
+            UPDATE users SET activity_email_since=CASE WHEN ?
+              THEN coalesce(activity_email_since,clock_timestamp()) ELSE NULL END
+            WHERE id=? AND status='ACTIVE'
+            """).params(enabled,actor).update();
+        return preference(actor);
+    }
+
     record Snapshot(long count,String revision) {}
     record Notice(UUID id,String eventType,String resourceType,UUID resourceId,String message,
                   Instant createdAt,Instant readAt,UUID expenseId) {}

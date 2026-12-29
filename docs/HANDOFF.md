@@ -1,5 +1,94 @@
 # Next-session handoff
 
+## 2026-12-29 - Live Gmail API checks
+
+The owner ended live testing after confirming recovery receipt for two authorized mailboxes. Both recovery jobs matched different registered users and Gmail API accepted each on attempt one. The first code was consumed and Gmail accepted the password-change notice. The owner reported login and verification success, but the last database snapshot did not corroborate a post-reset login for the first account or new verification for the second. No third recipient, fresh registration, resend or opted-in activity delivery was verified with Gmail API. No mail warnings or errors were observed. Google reported an estimated refresh grant expiry of 2027-01-05 13:01 UTC. The no-send probe now reports grant lifetime. No more live sends requested.
+
+Next prepare the production OAuth audience and replacement offline grant, then follow docs/DEPLOYMENT.md. Keep release approval, isolated database restore and HTTPS checks outstanding. Do not repeat live testing unless requested.
+
+Gmail API is active on the host. Check running endpoints before starting services. Keep secrets only in ignored .env. Use the local mail status script to match new requests by time. Review Google publishing requirements before the Testing grant expires around 2027-01-05. No cloud rollout or commit performed.
+
+
+## 2026-12-29 - Gmail HTTPS transport
+
+Resume with docs/GMAIL_API_SETUP.md. The project root .env lacked the Gmail API settings on inspection. Run scripts/Test-GmailApi.ps1 first and optionally -CheckToken to validate the sender grant without sending. Do not start real workers for a no-send check. Live delivery requires separate authorization. Earlier changes remain staged from the interrupted publication request. The Gmail API edits are separate working tree changes. Review both before any later commit.
+
+
+## 2026-12-29 - Dynamic mail recipients and GitHub preparation
+
+Owner requested GitHub publication of feature/account-recovery. Check the remote branch before further work. Use scripts/Show-MailStatus.ps1 to correlate app requests by time without sharing addresses. No further live sends requested. Keep the V15 database intact.
+
+
+## 2026-12-29 - Gmail and registered account recovery
+
+Host Gmail is restored. Check both running endpoints with scripts/Start-Frontend.ps1 -CheckOnly before restarting. Use the Windows guide for startup. The preserved database is already at V15. Do not repeat migration or resend codes. Live verification and reset passed with owner confirmation. Keep activity mail opt-in and test financial events only on disposable PostgreSQL. Next review the existing release checklist and pending lost-inbox decision. No deployment or publication was requested.
+
+
+## 2026-12-28 · Host services stopped on request
+
+Ports 5173 and 8080 were confirmed closed. Leave the host application stopped until requested. On the next authorized start, check the listeners and use the [temporary dev profile](LOCAL_DEV_DOCKER.md#temporary-local-sign-in-without-email-verification) unless the owner restores email. PostgreSQL and the separate sandbox were left untouched.
+
+## 2026-12-28 · Keep host email verification paused temporarily
+
+The owner requested the temporary local pause. The latest rerun started the dev API on 8080 with PID 19980 and restarted Vite on 5173. Use [sign-in](http://127.0.0.1:5173/login) and reload any old verification screen. Both paths returned disabled for recovery mode. Verify the current listener before restarting. Keep the sandbox on 5196 separate. No email recovery or outbound mail is available on the host during the pause.
+
+Next, when the owner wants email restored, review the difference between opening the code field and actually requesting a new code. Follow [the restart guide](LOCAL_DEV_DOCKER.md#temporary-local-sign-in-without-email-verification) to re-enable -SmtpInbox and check the mode without sending. Obtain fresh approval for any external test. Do not change verification timestamps or rerun migrations.
+
+## 2026-12-28 · Local application running
+
+Use [the host login](http://127.0.0.1:5173/login). Vite was started against the existing healthy API on 8080. The sandbox on 5196 remains separate. Next, check the [no-send mode probes](LOCAL_DEV_DOCKER.md#check-the-exact-origin-without-sending-mail) before starting any duplicate process. See [the progress report](PROGRESS_REPORT.md) for release work and the pending lost-inbox decision. Leave the existing database, user edits and uncommitted branch intact. No fresh authorization for mail tests, publication or deployment.
+
+## 2026-12-27 · Registered email recovery complete
+
+Use http://127.0.0.1:5173/login/recovery for registered email. At handoff the updated Vite server proxied the verified dev,smtp-inbox API on 8080. The separate project bhcheck6cc7b71cffb6 on 5196 uses local-inbox only. Its updated UI links to 5173. Both servers and the disposable sandbox were left running. No change to balancehub_data or existing records.
+
+Next, use the [no-send mode checks](LOCAL_DEV_DOCKER.md#check-the-exact-origin-without-sending-mail) before any restart. Expect email through 5173 and directly on 8080, test through the sandbox. Old Vite delivery flags are unused. If the user wants to reset their actual password they must request their own code on 5173. The approved isolated message reached the Inbox and its test code was consumed. That one-send authorization is exhausted. Never request or log codes. Do not repeat migrations or external tests.
+
+Maven 40/40, Edge 11/11, frontend 21/21 and private stack smoke passed. ControlledMailIT passed per its fresh report despite a PowerShell wrapper exit 1. Use the [testing guide](TESTING.md#2026-12-27--recovery-mode-and-delivery) to avoid treating native warnings as errors. Keep the owner's Expenses.tsx line 118 edit, the only format:check failure. No commit, push or deployment.
+
+## 2026-12-27 · Login and password recovery
+
+Login at http://127.0.0.1:5173/login now opens a dedicated /login/recovery flow with separate request, reset and success screens. The host frontend was offline while port 5196 served the previous local-inbox UI. The sandbox cannot deliver real mail. Started Vite on 5173 targeting the healthy dev,smtp-inbox API on 8080. Confirmed Gmail configuration presence without revealing secrets. Rebuilt only the 5196 sandbox frontend and verified unchanged sandbox API and DB container IDs. The v4 PWA shell caches public offline assets and uses network-first authentication navigation. No evidence of a cached private form. No real sends or persistent data changes in this task.
+
+Use port 5173 for registered accounts and 5196 only for synthetic testing. Verify active ports before restarting. Do not repeat migrations. External delivery was not authorized for this run. Preserve existing owner edits.
+
+
+## 2026-12-27 · Preserved database V14 upgrade
+
+Owner-authorized local upgrade completed on 2026-12-27. The preserved balancehub database on PostgreSQL 17.12, balancehub-db, balancehub_data, 127.0.0.1:5435 had V1 through V10 only. The new guard referenced account_challenges before V11 had run. All ten required security and delivery objects were absent. The read-only startup check blocked V10 with all four pending script names and all ten missing objects. The dedicated --migrate process applied V11 account_challenges, V12 account_rate_limits, V13 account_delivery_and_session_cleanup and V14 notification_email as balancehub_migration. No existing SQL file changed.
+
+Next, confirm inbox receipt without requesting codes. Do not resend without fresh approval. Check health before restarting, use scripts/Start-Backend.ps1 -SmtpInbox -CheckOnly and never repeat V1 through V14. The 5196 sandbox has separate disposable accounts. Keep future signed-in tests isolated. Preserve existing changes including Expenses.tsx. No commit or push.
+
+The previous startup had failed and no listener was present. Started the verified Java 21 API on 127.0.0.1:8080 with dev,smtp-inbox, PID 31960 at launch. Direct health returned UP and anonymous wallet and planning returned 401. No live account delivery jobs or pending notification emails were present. Maven verify reported 39 tests, zero errors or failures, one browser runner skipped. Separately, ControlledMailIT passed on disposable PostgreSQL for the approved recipient. Provider accepted verification, one synthetic budget alert and password reset. The test consumed codes in memory and verified access, session revocation, old password rejection and new login. Inbox receipt not independently verified. No synthetic account was added to the preserved database.
+
+
+## 2026-12-27 · Local sandbox run
+
+Started the isolated V14 stack with Test-PrivateStack.ps1 -Build -Interactive at http://127.0.0.1:5196. Project bhcheck6cc7b71cffb6 was left running at handoff. Database, API and frontend reported healthy. Verification gate, planning, dashboard, wallet, notification count, refresh and local inbox checks passed. No persistent migration, real email or full test rerun. Next, check whether the sandbox is still running before starting another. Use only synthetic accounts and stop the sandbox through its interactive prompt when finished.
+
+## 2026-12-27 · Registered email delivery
+
+Implemented registered-user email delivery locally on feature/account-recovery. V14 reuses committed notifications as the activity outbox. A single opt-in preference covers connection requests, shared expenses, settlement requests and confirmations, payment reminders and budget alerts. Registration queues a welcome and verification email. Verification and recovery use the registered address independently of activity consent. BH_SMTP_FROM remains the sender only. Gmail SMTP and Resend HTTPS are optional under smtp-inbox. No live email, persistent migration, service change, commit or push in this task.
+
+Next, review the lost-inbox recovery proposal and arrange separately authorized provider testing before rollout. Check actual proxy behavior, provider failure handling and load. SMTP can duplicate a message after an ambiguous acceptance. Keep V10, its volume and host port untouched. This branch requires V14. Do not publish or migrate the preserved database without approval.
+
+Preserve the owner edit in frontend/src/expenses/Expenses.tsx. See TESTING.md for the mocked transport and isolated browser runner.
+
+## 2026-12-27 · Controlled SMTP acceptance
+
+The owner approved a single controlled verification and reset test to the configured sender only. Moved the four SMTP settings from the tracked example into ignored .env and restored blank placeholders. Neither the index nor HEAD had populated SMTP fields. SmtpSmokeIT passed Maven verify on disposable V13 PostgreSQL (one test, zero failures, errors or skips). The provider accepted both messages using required STARTTLS. The test consumed codes in memory, verified wallet denial then access, and confirmed that password reset revoked the session, rejected the old password and accepted the new one. No live database changes, commit or push. The full suite was not rerun for this test-only addition.
+
+The owner confirmed receipt of both the verification and password reset emails. Next, review RECOVERY_CODES_PROPOSAL.md with the owner before implementation. Do not resend without fresh approval. The recovery-code proposal and real proxy review remain pending. Keep the V10 database and existing services untouched.
+
+
+## 2026-12-27 · Account security
+
+On feature/account-recovery after fecf4c5, V13 adds persistent SMTP requests, retry leases, restricted expired-session cleanup and runtime privilege checks. Account endpoints trust forwarded IPs only from explicitly configured peers. The [lost-inbox recovery proposal](RECOVERY_CODES_PROPOSAL.md) is for review only. No recovery-code feature, external mail, persistent migration, commit or push. V10 remains untouched.
+
+Next, wait for the owner to configure the four BH_SMTP settings locally and explicitly authorize a controlled recipient. Then test STARTTLS, receipt, retry, verification and password reset on disposable V13 only, following DEPLOYMENT.md. Review the recovery-code design before implementation. Do not point this branch at V10 or publish without separate approval.
+
+Preserve the existing Expenses.tsx line 118 change. See PROJECT_STATUS.md for test evidence and the formatting exception.
+
 **BalanceHub: Collaborative Expense Management System**
 
 ## 2026-12-26 · End-of-day checkpoint

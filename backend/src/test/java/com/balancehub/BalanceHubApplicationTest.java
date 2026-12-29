@@ -117,7 +117,7 @@ class BalanceHubApplicationTest {
                 .header("Content-Type","application/json").header("Origin",origin);
         if (!origin.isEmpty()) builder.header("X-BalanceHub","1");
         if (credential != null) builder.header(credential.startsWith("Bearer ") ? "Authorization" : "Cookie",credential);
-        if (body != null) builder.method(route.equals("users/me") ? "PATCH" : "POST",
+        if (body != null) builder.method((route.equals("users/me") || route.equals("notifications/email-preferences")) ? "PATCH" : "POST",
                 HttpRequest.BodyPublishers.ofString(body));
         return HttpClient.newHttpClient().send(builder.build(),HttpResponse.BodyHandlers.ofString());
     }
@@ -136,7 +136,6 @@ class BalanceHubApplicationTest {
         process.environment().put("BALANCEHUB_API_TARGET","http://127.0.0.1:" + port);
         process.environment().put("BALANCEHUB_ISOLATED_TEST","true");
         process.environment().put("BALANCEHUB_TEST_INBOX",INBOX.toString());
-        process.environment().put("VITE_LOCAL_INBOX","true");
         assertThat(process.start().waitFor()).as("See target/browser-test.log").isZero();
     }
 
@@ -198,6 +197,29 @@ class BalanceHubApplicationTest {
         assertThat(call("auth/refresh","",second,ORIGIN).statusCode()).isEqualTo(401);
         db.update("update users set status='DEACTIVATED' where email='demo@example.test'");
         assertThat(call("users/me",null,bearer,ORIGIN).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void recoveryModeIsOriginProtectedAndTestDeliveryIsRestricted() throws Exception {
+        String mode="auth/recovery/mode";
+        var response=call(mode,"",null,ORIGIN);
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo("{\"mode\":\"test\"}");
+        assertThat(response.headers().firstValue("Cache-Control").orElse("")).contains("no-store");
+        assertThat(call(mode,"",null,"https://other.example").statusCode()).isEqualTo(403);
+        var noHeader=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/v1/"+mode))
+                .header("Origin",ORIGIN).POST(HttpRequest.BodyPublishers.noBody()).build();
+        assertThat(HttpClient.newHttpClient().send(noHeader,HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(403);
+        String email="local-only@example.org";
+        var registration=LOGIN.replace("demo@example.test",email).replace("{","{\"displayName\":\"Test\",");
+        assertThat(call("auth/register",registration,null,ORIGIN).statusCode()).isEqualTo(201);
+        var request=call("auth/recovery/request","{\"email\":\""+email+"\"}",null,ORIGIN);
+        assertThat(request.statusCode()).isEqualTo(204);
+        assertThat(request.body()).isEmpty();
+        assertThat(INBOX.resolve("reset-"+email)).doesNotExist();
+        assertThat(fixtureAdmin().queryForObject("""
+            SELECT count(*) FROM account_challenges c JOIN users u ON c.user_id=u.id WHERE u.email=?
+            """,Integer.class,email)).isZero();
     }
 
     @Test
@@ -277,6 +299,85 @@ class BalanceHubApplicationTest {
             assertThat(statuses).containsExactlyInAnyOrder(204,204,204,204,429,429);
         }
         assertThat(fixtureAdmin().queryForObject("SELECT count(*) FROM account_rate_limits WHERE key_hash=?",Integer.class,expired)).isZero();
+    }
+
+    @Test
+    void durableDeliveryAndSessionPruning(@Autowired com.balancehub.auth.DeliveryJobs jobs,
+                                           @Autowired JdbcTemplate runtime) throws Exception {
+        String email="delivery@example.test";
+        var login=LOGIN.replace("demo@example.test",email);
+        String registration=login.replace("{","{\"displayName\":\"Delivery\",");
+        assertThat(call("auth/register",registration,null,ORIGIN).statusCode()).isEqualTo(201);
+        var db=fixtureAdmin();
+        var user=db.queryForObject("SELECT id FROM users WHERE email=?",java.util.UUID.class,email);
+        var first=cookie(call("auth/login",login,null,ORIGIN));
+        var second=cookie(call("auth/refresh","{}",first,ORIGIN));
+        db.update("""
+            UPDATE refresh_sessions SET created_at=now()-interval '10 days',expires_at=now()-interval '1 day'
+            WHERE user_id=?
+            """,user);
+        String active=cookie(call("auth/login",login,null,ORIGIN));
+        runtime.execute("SELECT public.prune_account_records()");
+        runtime.execute("SELECT public.prune_account_records()");
+        assertThat(db.queryForObject("SELECT count(*) FROM refresh_sessions WHERE user_id=?",Integer.class,user)).isOne();
+        assertThat(call("auth/refresh","{}",second,ORIGIN).statusCode()).isEqualTo(401);
+        assertThat(call("auth/refresh","{}",active,ORIGIN).statusCode()).isEqualTo(200);
+
+        jobs.enqueue(null,"unknown-delivery@example.test","reset");
+        jobs.enqueue(null,email,"reset");
+        var sends=new java.util.concurrent.atomic.AtomicInteger();
+        var code=new java.util.concurrent.atomic.AtomicReference<String>();
+        jobs.drain((purpose,to,value)->{
+            assertThat(to).isEqualTo(email);
+            sends.incrementAndGet();
+            code.set(value);
+            throw new IllegalStateException("Simulated outage");
+        });
+        jobs.drain((p,to,c)->{throw new AssertionError("Premature retry");});
+        assertThat(sends.get()).isOne();
+        String previous=code.get();
+        assertThat(db.update("UPDATE account_delivery SET next_attempt=now() WHERE next_attempt IS NOT NULL")).isOne();
+        com.balancehub.auth.AccountDelivery capture=(p,to,c)->{sends.incrementAndGet();code.set(c);};
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            var a=pool.submit(()->jobs.drain(capture));
+            var b=pool.submit(()->jobs.drain(capture));
+            a.get(); b.get();
+        }
+        assertThat(sends.get()).isEqualTo(2);
+        assertThat(previous.equals(code.get())).isFalse();
+        String reset="{\"password\":\"replacement-test-password\",\"code\":\"CODE\"}";
+        String route="auth/recovery/confirm";
+        assertThat(call(route,reset.replace("CODE",previous),null,ORIGIN).statusCode()).isEqualTo(400);
+        jobs.enqueue(null,email,"reset");
+        assertThat(call(route,reset.replace("CODE",code.get()),null,ORIGIN).statusCode()).isEqualTo(204);
+        jobs.drain((p,to,c)->{throw new AssertionError("Reset left a pending job");});
+        jobs.enqueue(user,email,"verify");
+        // Simulate the process exiting after the database claim commits but before SMTP acknowledges.
+        class InterruptedWorker extends Error {}
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->jobs.drain((p,to,c)->{throw new InterruptedWorker();}))
+                .isInstanceOf(InterruptedWorker.class);
+        jobs.drain((p,to,c)->{throw new AssertionError("Claim still leased");});
+        assertThat(db.update("UPDATE account_delivery SET next_attempt=now() WHERE actor=? AND next_attempt IS NOT NULL",user)).isOne();
+        var recovered=new java.util.concurrent.atomic.AtomicInteger();
+        jobs.drain((p,to,c)->recovered.incrementAndGet());
+        assertThat(recovered.get()).isOne();
+        jobs.enqueue(user,email,"verify");
+        jobs.enqueue(user,email,"verify");
+        for(int i=0;i<4;i++) {
+            db.update("UPDATE account_delivery SET next_attempt=now() WHERE next_attempt IS NOT NULL");
+            jobs.drain((p,to,c)->{sends.incrementAndGet();throw new IllegalStateException("Offline");});
+        }
+        assertThat(sends.get()).isEqualTo(5);
+        assertThat(db.queryForObject("SELECT delivery_status FROM account_delivery WHERE actor=?",String.class,user)).isEqualTo("FAILED");
+        assertThat(db.queryForObject("SELECT failure_reason FROM account_delivery WHERE actor=?",String.class,user)).isEqualTo("TRANSPORT");
+        jobs.enqueue(user,email,"verify");
+        db.update("UPDATE account_delivery SET requested_at=now()-interval '16 minutes' WHERE actor=?",user);
+        jobs.drain((p,to,c)->{throw new AssertionError("Expired request sent");});
+        runtime.execute("SELECT public.prune_account_records()");
+        assertThat(db.queryForObject("SELECT delivery_status FROM account_delivery WHERE actor=?",String.class,user)).isEqualTo("EXPIRED");
+        db.update("UPDATE account_delivery SET requested_at=now()-interval '25 hours' WHERE actor=?",user);
+        runtime.execute("SELECT public.prune_account_records()");
+        assertThat(db.queryForObject("SELECT count(*) FROM account_delivery WHERE actor=?",Integer.class,user)).isZero();
     }
 
     @Test
@@ -821,6 +922,80 @@ class BalanceHubApplicationTest {
                     .header("Origin",ORIGIN).header("X-BalanceHub","1").header("Authorization",actor)
                     .method("PATCH",HttpRequest.BodyPublishers.noBody()).build();
             return HttpClient.newHttpClient().send(request,HttpResponse.BodyHandlers.ofString()).statusCode();
+        }
+
+        @Test
+        void activityEmailsFollowCommittedRecipients(@Autowired JdbcTemplate runtime,
+                @Autowired org.springframework.transaction.support.TransactionTemplate tx) throws Exception {
+            String a=account(9980),b=account(9981),prefs="notifications/email-preferences";
+            String yes="{\"enabled\":true}",no="{\"enabled\":false}";
+            String alice="pair9980@example.test",bob="pair9981@example.test";
+            db.update("UPDATE users SET email_verified_at=now() WHERE email IN (?,?)",alice,bob);
+            assertThat(call(prefs,null,null,ORIGIN).statusCode()).isEqualTo(401);
+            assertThat(call(prefs,"{\"enabled\":true,\"recipient\":\"outside@example.test\"}",a,ORIGIN).statusCode()).isEqualTo(400);
+            assertThat(call(prefs,yes,a,ORIGIN).statusCode()).isEqualTo(200);
+            assertThat(read(b,prefs).get("enabled").asBoolean()).isFalse();
+            assertThat(call(prefs,yes,b,ORIGIN).statusCode()).isEqualTo(200);
+            var sent=new java.util.concurrent.CopyOnWriteArrayList<String>();
+            var worker=new com.balancehub.notification.ActivityEmail(runtime,(to,subject,body,key)->{
+                assertThat(body).doesNotContain("Meal","Test note","20000","UPI","@example.test");
+                sent.add(to+" "+body);
+            });
+            tx.executeWithoutResult(status->{
+                runtime.update("""
+                    INSERT INTO notifications(id,user_id,event_key,event_type,resource_type,resource_id,message)
+                    SELECT gen_random_uuid(),id,'rollback','BUDGET_LIMIT','BUDGET',id,'Private' FROM users WHERE email=?
+                    """,alice);
+                java.util.concurrent.CompletableFuture.runAsync(worker::drain).join();
+                status.setRollbackOnly();
+            });
+            worker.drain();
+            assertThat(sent).isEmpty();
+            String pair=json.readTree(invite(a,9981).body()).get("id").asString();
+            try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)){
+                var first=pool.submit(worker::drain);
+                var second=pool.submit(worker::drain);
+                first.get(); second.get();
+            }
+            assertThat(sent).hasSize(1);
+            assertThat(sent.getFirst()).startsWith(bob).contains("connection request");
+            route(b,"/"+pair+"/accept",200);
+            var expense=bill(a,"50000",java.util.List.of(read(b,"users/me").get("id").asString()));
+            worker.drain();
+            assertThat(sent.getLast()).startsWith(bob).contains("shared expense");
+            assertThat(command(b,nextKey(),"",decisionPath(b,expense)+"approve").statusCode()).isEqualTo(200);
+            worker.drain();
+            assertThat(sent.getLast()).startsWith(alice).contains("share was approved");
+            String key=nextKey();
+            var payment=command(b,key,declaration(pair,"20000"),"settlements");
+            assertThat(payment.statusCode()).isEqualTo(201);
+            assertThat(command(b,key,declaration(pair,"20000"),"settlements").statusCode()).isEqualTo(201);
+            String id=json.readTree(payment.body()).get("id").asString();
+            new com.balancehub.notification.ActivityEmail(runtime,(t,s,m,k)->{throw new IllegalStateException();}).drain();
+            assertThat(db.queryForObject("SELECT email_status FROM notifications WHERE resource_id=?::uuid AND event_type='SETTLEMENT_REQUESTED'",String.class,id)).isEqualTo("QUEUED");
+            assertThat(read(a,"dashboard").get("receivablePaise").asString()).isEqualTo("50000");
+            db.update("UPDATE notifications SET email_due_at=now() WHERE resource_id=?::uuid",id);
+            worker.drain();
+            assertThat(sent.getLast()).startsWith(alice).contains("settlement record is ready");
+            for(int i=0;i<2;i++) assertThat(command(b,nextKey(),"{\"action\":\"REMIND\",\"id\":\""+id+"\"}","planning").statusCode()).isEqualTo(200);
+            worker.drain();
+            assertThat(sent.getLast()).startsWith(alice).contains("still needs");
+            assertThat(command(a,nextKey(),"","settlements/"+id+"/confirm").statusCode()).isEqualTo(200);
+            worker.drain();
+            assertThat(sent.getLast()).startsWith(bob).contains("record was confirmed");
+            assertThat(sent).hasSize(6);
+            String limit="{\"action\":\"LIMIT\",\"category\":\"TOTAL\",\"amount\":\"100\",\"month\":\""+
+                java.time.YearMonth.now(java.time.ZoneId.of("Asia/Kolkata"))+"\"}";
+            assertThat(command(a,nextKey(),limit,"planning").statusCode()).isEqualTo(200);
+            assertThat(command(a,nextKey(),funds("PERSONAL_EXPENSE","500"),"wallet/transactions").statusCode()).isEqualTo(201);
+            worker.drain();
+            assertThat(sent.getLast()).startsWith(alice).contains("budget limit");
+            assertThat(call(prefs,no,b,ORIGIN).statusCode()).isEqualTo(200);
+            bill(a,"50000",java.util.List.of(read(b,"users/me").get("id").asString()));
+            worker.drain();
+            assertThat(call(prefs,yes,b,ORIGIN).statusCode()).isEqualTo(200);
+            worker.drain();
+            assertThat(sent).hasSize(7);
         }
 
         @Test

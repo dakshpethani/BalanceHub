@@ -2,20 +2,27 @@
 
 ## Pending work
 
-Recorded 2026-12-26. Unchecked items remain open. Optional enhancements are outside the committed release scope.
+Updated 2026-12-27. Unchecked items remain open. Optional enhancements are outside the committed release scope.
 
 ### Account security and rollout
 
-- [ ] Configure an approved SMTP test provider and verify TLS, delivery, verification and password reset with a controlled recipient on disposable V12.
-- [ ] Handle delivery failures, retries and queue loss. Review proxy IP throttling and support for users without inbox access.
-- [ ] Obtain approval, take a fresh backup, rehearse restoration and apply V11 and V12 to the existing V10 database. Confirm grants and smoke-test the API.
+- [x] Test STARTTLS, SMTP acceptance, verification and password reset on disposable V13.
+- [x] Owner confirmed both emails reached the controlled inbox on 2026-12-27.
+- [x] Persist SMTP requests, retry failures and recover interrupted leases on the disposable database.
+- [x] Add registered-recipient verification and recovery, one activity email preference, V14 notification delivery and optional Resend support with mocked tests.
+- [x] Select delivery mode from the running backend. Owner confirmed Inbox receipt for one controlled V14 Gmail reset on disposable PostgreSQL.
+- [ ] Before release, review delivery metrics and validate the chosen provider on approved inboxes, including activity messages.
+- [x] Restrict forwarded client IPs to explicit proxy peers and clean expired sessions automatically.
+- [ ] Verify the real proxy path and SMTP failure behavior with an approved provider. Check delivery throughput under load.
+- [ ] Review the [lost inbox proposal](RECOVERY_CODES_PROPOSAL.md) before implementation.
+- [x] 2026-12-27. Owner authorized the live V10 to V14 upgrade. Encrypted backup, isolated restoration, migration, grants and runtime checks passed.
 - [ ] Publish the local feature branch only after approval.
 
 ### Application development
 
 - [ ] Extend group administration, financial analytics and reports.
 - [ ] Profile and optimize large transaction histories.
-- [ ] Add opt-in push notifications and automated expired-session cleanup.
+- [ ] Add opt-in push notifications.
 - [ ] Complete privacy and account management controls, accessibility review and physical mobile device testing.
 
 ### Infrastructure and release
@@ -36,7 +43,7 @@ MP-019 includes an optional SMTP adapter and mandatory verification for all acco
 
 **BalanceHub: Collaborative Expense Management System**
 
-Phases 1–6 have reached the local synthetic milestone. V10 is also applied to the existing local database. Keep synthetic tests disposable. Phase 7 is next on authorization. See [status](PROJECT_STATUS.md) for checks and limits.
+Phases 1–6 have reached the local synthetic milestone. V14 is applied to the existing local database. Keep synthetic tests disposable. Phase 7 is next on authorization. See [status](PROJECT_STATUS.md) for checks and limits.
 
 ## Current sequence · 2026-12-26
 
