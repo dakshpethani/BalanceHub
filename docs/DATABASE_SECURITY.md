@@ -1,10 +1,26 @@
 # Database security and V8 cutover
 
+## 2026-12-27 · Registered email delivery
+
+The runtime role gets column UPDATE on users.activity_email_since and three notification delivery fields only. Existing grants and restrictions on identity, amounts and notification ownership are unchanged. The startup guard checks these four V14 grants. Keep delivery disabled on restored databases until pending jobs have been reviewed.
+
+## 2026-12-27 · Account security
+
+V13 grants SELECT, INSERT and specific UPDATE columns on account_delivery. The restricted application role can execute public.prune_account_records() but has no direct DELETE permission. The migration-owned function pins the search path to pg_catalog, uses qualified tables and skips locked records. PUBLIC has no execute permission. The startup guard checks the function and queue grants. Do not run this branch on V10.
+
+## 2026-12-26 · Verification and recovery
+
+V12 grants SELECT, INSERT and column UPDATE for attempts and expires_at on account_rate_limits. Direct DELETE remains prohibited. The migration role owns public.prune_account_limits(), a SECURITY DEFINER function with fixed pg_catalog search path and qualified table names. PUBLIC has no execute grant. The app can only invoke bounded cleanup of expired rows. Preserve the original guard and migration role separation.
+
+## 2026-12-26 · Account recovery development branch
+
+V11 requires the migration role to alter users and create account_challenges. Runtime receives SELECT and INSERT on challenges, UPDATE on token_hash, expires_at and used_at, and UPDATE on users.email_verified_at and password_hash. The runtime guard also checks challenge insertion and verification timestamp updates. No role changes on the preserved database.
+
 **BalanceHub: Collaborative Expense Management System**
 
 ## V10 local upgrade and isolated execution
 
-The owner authorized the existing V8 database upgrade to V10. It passed restore rehearsal and Flyway validation. See PROJECT_STATUS.md for the protected backup path and verification. The new runtime also checks monthly_limits and plan_receipts privileges. The existing instance is now at V10. Testcontainers upgrades the V7 fixture as migration after administrator preparation. The Compose sandbox instead starts empty with temporary roles and applies V1 through V10. Neither path requires privileged runtime access. Further upgrades require separate authorization.
+The owner authorized the existing V8 database upgrade to V10. It passed restore rehearsal and Flyway validation. See PROJECT_STATUS.md for the protected backup path and verification. The new runtime also checks monthly_limits and plan_receipts privileges. The subsequent V11 to V14 upgrade is recorded in PROJECT_STATUS.md. Testcontainers upgrades the V7 fixture as migration after administrator preparation. The Compose sandbox instead starts empty with temporary roles and applies V1 through V14. Neither path requires privileged runtime access. Further upgrades require separate authorization.
 
 The 2026-12-26 signed-in gate passed in disposable PostgreSQL under balancehub_app as directed. The local cutover evidence below predates that test. No new accounts were added to the preserved database.
 

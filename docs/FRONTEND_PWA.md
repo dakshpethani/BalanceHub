@@ -1,6 +1,26 @@
 # Frontend and PWA specification
 
+## 2026-12-29 - Gmail and registered account recovery
+
+Normal Windows development uses the local Gmail API. The frontend launcher checks email mode and pins the loopback proxy. In email mode an existing recovery code opens the reset form without sending an address or requesting new mail. The request and verification screens distinguish the two message subjects. The isolated test inbox keeps the synthetic domain restriction.
+
+
+## 2026-12-27 · Login and password recovery
+
+Login and registration omit dashboard navigation. The Forgot password link opens /login/recovery. The request, reset and success screens are mutually exclusive. Enter a registered email, then a single-use code and matching new passwords. An in-memory 60-second resend cooldown supplements server rate limits. Cancel and return to sign-in clear the recovery view. The UI never stores passwords or codes in browser storage or URLs.
+
+Recovery and verification read POST /api/v1/auth/recovery/mode at runtime. In email mode the recovery form accepts valid addresses and gives the same conditional inbox instructions for every accepted request. Test mode explains the @example.test restriction before entry. At the default loopback sandbox origin on 5196, the link opens registered recovery on 5173 without transferring form data. Recovery checks the mode again before sending. A change clears the form. Disabled, unavailable or unknown modes prevent sending and offer a retry. See [local configuration](LOCAL_DEV_DOCKER.md#registered-email-recovery-on-windows).
+
+
+## 2026-12-27 · Registered email delivery
+
+Notifications has one activity email checkbox scoped to the current account. Read the server preference after sign-in and store only the returned boolean in the user-scoped query cache. Disable the checkbox while saving and report errors. Signing in after registration in email mode lets the user enter the code already sent or request a replacement. Security messages are independent of this checkbox.
+
 **BalanceHub: Collaborative Expense Management System**
+
+## 2026-12-26 · Account recovery development branch
+
+The recovery link is visible on login. The backend requires an enabled delivery profile. An unverified session with verificationRequired sees the account page in place of financial routes, including on direct navigation. Users enter the latest code manually. Verification refreshes the profile. Reset returns to sign-in without granting a session. Keep codes out of URLs and web storage.
 
 The v4 service worker includes /budget in the public offline shell route list. No personal report or API response is cached. Disputed rejections display as Disputed in the history list and detail view.
 
@@ -97,4 +117,4 @@ The navigation badge checks for incoming changes every three seconds while visib
 
 The root manifest specifies standalone display and original 192 and 512 pixel icons, with a separate maskable icon and Apple touch icon. Pwa.tsx consumes a browser-provided install prompt once, gives platform-specific profile help and registers /sw.js in secure contexts. Mobile layouts respect safe areas. Skip to content, visible keyboard focus and large tap targets support keyboard and touch use.
 
-The worker caches only the eight named public files in balancehub-shell-v2. Navigation requests for known app paths go to the network first. Network failure opens a static recovery screen with no session data. Try again and the online event probe HEAD / without credentials before reloading the original URL. Existing tabs keep in-memory drafts mounted under an inert, disabled fieldset and show a warning. Going online invalidates queries or restores the session. Offline writes are never queued.
+The worker caches only the eight named public files in balancehub-shell-v4. Navigation requests for known app paths go to the network first. Network failure opens a static recovery screen with no session data. Try again and the online event probe HEAD / without credentials before reloading the original URL. Existing tabs keep in-memory drafts mounted under an inert, disabled fieldset and show a warning. Going online invalidates queries or restores the session. Offline writes are never queued.

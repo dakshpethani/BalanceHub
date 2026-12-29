@@ -9,7 +9,13 @@ export const client = new QueryClient({
     mutations: { networkMode: "always", retry: false },
   },
 });
-export type User = { id: string; email: string; displayName: string };
+export type User = {
+  id: string;
+  email: string;
+  displayName: string;
+  emailVerified?: boolean;
+  verificationRequired?: boolean;
+};
 type Grant = { accessToken: string; user: User };
 let session: Grant | null = null;
 let pending: Promise<void> | undefined;
@@ -98,6 +104,11 @@ export async function profile(displayName?: string) {
   );
   if (session?.user.id !== user.id)
     throw new ApiError(401, "Session changed. Reload this page.");
-  if (displayName !== undefined) update({ ...session, user });
+  if (
+    displayName !== undefined ||
+    user.emailVerified !== session.user.emailVerified ||
+    user.verificationRequired !== session.user.verificationRequired
+  )
+    update({ ...session, user });
   return user;
 }

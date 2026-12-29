@@ -12,14 +12,23 @@ import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoCon
 
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 public class BalanceHubApplication {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         // The PostgreSQL driver sends the JVM zone before session settings apply.
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+        if (args.length == 1 && args[0].equals("--check-runtime")) {
+            var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                    required("SPRING_DATASOURCE_URL"), "balancehub_app", required("SPRING_DATASOURCE_PASSWORD"));
+            new BalanceHubApplication().runtimeDatabaseGuard(new JdbcTemplate(source)).afterPropertiesSet();
+            System.out.println("Restricted application login and runtimeDatabaseGuard passed");
+            return;
+        }
         if (args.length == 1 && args[0].equals("--migrate")) {
             migrate(required("SPRING_DATASOURCE_URL"),required("SPRING_FLYWAY_PASSWORD"));
             return;
         }
-        SpringApplication.run(BalanceHubApplication.class, args);
+        var app = new SpringApplication(BalanceHubApplication.class);
+        app.addInitializers(context -> LocalSettings.install(context.getEnvironment()));
+        app.run(args);
     }
 
     private static String required(String name) {
@@ -53,6 +62,23 @@ public class BalanceHubApplication {
                               OR c.relname IN ('ledger_entries','wallet_transactions','expenses','audit_logs','plan_receipts')
                                  AND has_any_column_privilege(c.oid,'UPDATE'))
                       )
+                      AND has_table_privilege('public.account_challenges','INSERT')
+                      AND has_table_privilege('public.account_rate_limits','INSERT')
+                      AND has_function_privilege('public.prune_account_limits()','EXECUTE')
+                      AND has_function_privilege('public.prune_account_records()','EXECUTE')
+                      AND has_table_privilege('public.account_delivery','INSERT')
+                      AND has_column_privilege('public.users','activity_email_since','UPDATE')
+                      AND has_column_privilege('public.notifications','email_due_at','UPDATE')
+                      AND has_column_privilege('public.notifications','email_attempts','UPDATE')
+                      AND has_column_privilege('public.notifications','emailed_at','UPDATE')
+                      AND has_column_privilege('public.account_delivery','next_attempt','UPDATE')
+                      AND has_column_privilege('public.account_delivery','delivery_status','UPDATE')
+                      AND has_column_privilege('public.account_delivery','accepted_at','UPDATE')
+                      AND has_column_privilege('public.account_delivery','failure_reason','UPDATE')
+                      AND has_column_privilege('public.notifications','email_status','UPDATE')
+                      AND has_column_privilege('public.notifications','email_failure','UPDATE')
+                      AND has_column_privilege('public.account_rate_limits','attempts','UPDATE')
+                      AND has_column_privilege('public.users','email_verified_at','UPDATE')
                       AND has_table_privilege('public.monthly_limits','SELECT')
                       AND has_table_privilege('public.plan_receipts','INSERT')
                       AND has_column_privilege('public.audit_logs','actor_id','SELECT')

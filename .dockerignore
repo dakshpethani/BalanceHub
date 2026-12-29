@@ -1,0 +1,6 @@
+**/.env
+**/.env.*
+backups/
+.git/
+backend/target/
+frontend/node_modules/

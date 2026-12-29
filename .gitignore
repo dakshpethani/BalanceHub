@@ -10,3 +10,13 @@ target/
 *.log
 backups/
 *.dump
+*.dump.dpapi
+*.backup
+*.sql.gz
+*.log.*
+client_secret*.json
+credentials.json
+token.json
+*.pem
+*.key
+.vercel/

@@ -51,10 +51,12 @@ class Sessions {
                 WHERE r.token_hash=? AND u.status='ACTIVE' FOR UPDATE OF u
                 """, rs -> rs.next() ? rs.getObject(1, UUID.class) : null, hash(value));
         if (user == null) return null;
-        var old = db.queryForMap("""
+        var rows = db.queryForList("""
                 SELECT id,family_id,expires_at,revoked_at FROM refresh_sessions
                 WHERE user_id=? AND token_hash=? FOR UPDATE
                 """, user, hash(value));
+        if (rows.isEmpty()) return null;
+        var old=rows.getFirst();
         UUID family = (UUID) old.get("family_id");
         Instant expiry = ((java.sql.Timestamp) old.get("expires_at")).toInstant();
         db.update("""

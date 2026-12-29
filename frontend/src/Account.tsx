@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, getJson } from "./api/client";
+import { AccountActions } from "./AccountActions";
 import { InstallHelp } from "./Pwa";
 import { login, logout, profile, type User } from "./api/session";
 
@@ -74,17 +75,21 @@ export function Account({ user }: { user: User | null }) {
       setBusy(false);
     }
   }
+  const Heading = user ? "h2" : "h1";
   return (
     <section className="panel account">
-      <h2>
+      <Heading>
         {user
           ? "Your account"
           : register
             ? "Create your BalanceHub account"
             : "Welcome back"}
-      </h2>
+      </Heading>
       {!user && !register && state?.registered && (
-        <p role="status">Account created. Sign in to continue.</p>
+        <p role="status">
+          Account created. Sign in to continue. If verification is required, use
+          the code sent to your registered address.
+        </p>
       )}
       {user && <p>{user.email}</p>}
       {me.isError && (
@@ -108,7 +113,7 @@ export function Account({ user }: { user: User | null }) {
         {!user && (
           <>
             <label>
-              Email
+              Email address
               <input
                 name="email"
                 type="email"
@@ -124,12 +129,18 @@ export function Account({ user }: { user: User | null }) {
                 type="password"
                 autoComplete={register ? "new-password" : "current-password"}
                 required
-                aria-describedby="password-note"
+                aria-describedby={register ? "password-note" : undefined}
               />
             </label>
-            <p id="password-note">
-              At least 12 characters, up to 72 UTF-8 bytes.
-            </p>
+            {register ? (
+              <p id="password-note">
+                At least 12 characters, up to 72 UTF-8 bytes.
+              </p>
+            ) : (
+              <Link className="forgot-link" to="/login/recovery">
+                Forgot password?
+              </Link>
+            )}
           </>
         )}
         {error && <p role="alert">{error}</p>}
@@ -162,9 +173,16 @@ export function Account({ user }: { user: User | null }) {
           Sign out
         </button>
       ) : (
-        <Link to={register ? "/login" : "/register"}>
+        <Link className="auth-alternate" to={register ? "/login" : "/register"}>
           {register ? "Already registered? Sign in" : "Create an account"}
         </Link>
+      )}
+      {user && !register && (
+        <AccountActions
+          key={user?.id ?? "guest"}
+          verified={!!me.data?.emailVerified}
+          refresh={() => void me.refetch()}
+        />
       )}
       {user && <InstallHelp />}
     </section>

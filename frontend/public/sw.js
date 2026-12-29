@@ -63,7 +63,7 @@ globalThis.addEventListener("fetch", (event) => {
   }
   if (
     request.mode !== "navigate" ||
-    !/^\/(?:$|(?:connections|activity|notifications|profile|expenses|wallet|budget|settlements|guide|register|login)(?:\/|$))/.test(
+    !/^\/(?:$|(?:connections|activity|notifications|profile|expenses|wallet|budget|settlements|guide|register|login|privacy|terms)(?:\/|$))/.test(
       path,
     )
   )

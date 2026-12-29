@@ -21,9 +21,10 @@ class TokensTest {
         new SecureRandom().nextBytes(key);
         Tokens tokens = new Tokens(Base64.getEncoder().encodeToString(key));
         UUID user = UUID.randomUUID();
-        assertThat(tokens.verify(tokens.issue(user))).isEqualTo(user);
+        UUID family=UUID.randomUUID();
+        assertThat(tokens.verify(tokens.issue(user,family))).isEqualTo(new Tokens.Identity(user,family));
         var claims = new JWTClaimsSet.Builder().issuer("balancehub").audience("balancehub-api")
-                .subject(user.toString()).expirationTime(new Date(System.currentTimeMillis()+60000)).build();
+                .subject(user.toString()).claim("sid",family.toString()).expirationTime(new Date(System.currentTimeMillis()+60000)).build();
         for (var invalid : new JWTClaimsSet[]{
                 new JWTClaimsSet.Builder(claims).expirationTime(new Date(0)).build(),
                 new JWTClaimsSet.Builder(claims).issuer("other").build(),

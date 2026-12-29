@@ -1,5 +1,27 @@
 # Deployment and DevOps plan
 
+## Production Gmail API
+
+### Render and Vercel preparation
+
+1. Use a separate, disposable demonstration database in the same region as the backend. Rehearse restoration and migration through V15 with the migration role. Never attach the preserved developer database to a public service.
+2. For the Render web service select Docker, root directory `backend`, Dockerfile `./Dockerfile`, build context `.` and health path `/actuator/health`. Set the production mail variables below, `SPRING_DATASOURCE_URL` (private PostgreSQL JDBC URL), `SPRING_DATASOURCE_USERNAME=balancehub_app`, `SPRING_DATASOURCE_PASSWORD`, `BALANCE_HUB_JWT_SECRET` and `BALANCE_HUB_ALLOWED_ORIGINS` (exact approved HTTPS frontend origin). Do not set a fixed port or disable Secure cookies.
+3. For Vercel select root directory `frontend`, Vite, install command `npm ci`, build command `npm run build` and output `dist`. After the Render hostname is assigned, replace the reserved .invalid host in [the inactive template](vercel.json.example) and place the result at `frontend/vercel.json` for the approved release. Verify the [external rewrite](https://vercel.com/docs/rewrites) precedes the SPA fallback. Do not put Gmail or database settings in Vercel.
+4. Before public access, check direct navigation to /login/recovery, service worker updates and manifest assets. Through the deployed origin confirm POST /api/v1/auth/recovery/mode with X-BalanceHub returns email, an untrusted origin is denied, API responses are never cached, anonymous financial reads return 401, and the HttpOnly Secure refresh cookie rotates at /api/v1/auth. Repeat live mailbox acceptance and receipt checks with explicit authorization.
+5. Verify the OAuth audience and grant lifetime in the actual production project. A seven-day Testing grant is unsuitable for unattended operation. Keep automatic deploys off until release approval. Monitor cold starts and delayed worker jobs.
+
+Complete [sender authorization](GMAIL_API_SETUP.md) and [local tests](EMAIL_CONFIGURATION.md) before any rollout. [Render Free](https://render.com/docs/free) blocks outbound SMTP ports. Set SPRING_PROFILES_ACTIVE=prod and BH_EMAIL_PROVIDER=gmail-api on the backend service. Add BH_GMAIL_CLIENT_ID, BH_GMAIL_CLIENT_SECRET, BH_GMAIL_REFRESH_TOKEN and BH_GMAIL_FROM as backend-only settings. Use the existing restricted runtime database settings, JWT secret and exact trusted frontend origin. Leave migration credentials outside the service. Keep Secure cookies and the trusted same-origin API proxy. Render supplies PORT. Permit outbound HTTPS on 443 to oauth2.googleapis.com and gmail.googleapis.com. Never copy a local .env into the image.
+
+The prod group activates real delivery. Missing provider selection or credentials must prevent startup. Check health, the protected recovery mode probe, then an authorized live submission and independent receipt. A sleeping free service cannot run scheduled work until awake. Monitor delayed jobs and expired codes. The private Compose overlay uses the same production mail variables. It is a cutover candidate, not a test harness.
+
+## Verification and recovery
+
+PostgreSQL holds up to 64 pending account jobs. Workers poll every two seconds in batches of eight. Retryable failures use 30 and 60 second delays within the 15-minute window. Interrupted leases can recover after two minutes. Provider acceptance before a crash may cause duplicate messages. The latest issued code replaces earlier ones. Use only the sandbox profile with local-inbox for synthetic delivery.
+
+Set BH_TRUSTED_PROXIES only to verified direct reverse proxy IPs, separated by commas. Leave it empty for direct access. The sandbox nginx overwrites X-Forwarded-For with the peer address. Check which address is actually visible through NAT. Never assume the client can supply a trustworthy IP. Keep smtp-inbox off in restore tests to avoid replaying deliveries.
+
+Before rollout, test receipt, delivery delays, invalid credentials, expired codes, existing accounts, access before and after verification, and password reset session revocation. Ensure existing users can access their registered inboxes. Plan support for inaccessible addresses before requiring verification. Never enable synthetic delivery to bypass verification.
+
 **BalanceHub: Collaborative Expense Management System**
 
 For private local Docker preparation see [the Compose overlay runbook](LOCAL_DEV_DOCKER.md). It is configuration-validated only. The independent sandbox is the runtime verification target.

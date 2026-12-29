@@ -80,6 +80,59 @@ function destination(item: Notice) {
   return "/expenses/" + (item.expenseId ?? item.resourceId);
 }
 
+function ActivityEmailSetting({ userId }: { userId: string }) {
+  const cache = useQueryClient();
+  const key = ["notifications", userId, "email-preferences"];
+  const endpoint = "/notifications/email-preferences";
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const preference = useQuery({
+    queryKey: key,
+    queryFn: () => authorized<{ enabled: boolean }>(endpoint),
+  });
+
+  async function change(enabled: boolean) {
+    setSaving(true);
+    setFailed(false);
+    try {
+      const result = await authorized<{ enabled: boolean }>(endpoint, "PATCH", {
+        enabled,
+      });
+      cache.setQueryData(key, result);
+    } catch {
+      setFailed(true);
+      void preference.refetch();
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <div>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={preference.data?.enabled ?? false}
+          disabled={saving || !preference.data}
+          onChange={(event) => void change(event.target.checked)}
+        />
+        Email me activity updates
+      </label>
+      <p>
+        For verified addresses when email delivery is available. Account
+        security emails are separate.
+      </p>
+      {preference.isError && (
+        <button onClick={() => void preference.refetch()}>
+          Retry loading email preference
+        </button>
+      )}
+      {failed && (
+        <p role="alert">Could not save your email preference. Please retry.</p>
+      )}
+    </div>
+  );
+}
+
 export function Notifications({ userId }: { userId: string }) {
   const [unread, setUnread] = useState(false);
   const [error, setError] = useState("");
@@ -115,6 +168,7 @@ export function Notifications({ userId }: { userId: string }) {
   const items = list.data?.pages.flatMap((p) => p.items);
   return (
     <section className="panel ledger">
+      <ActivityEmailSetting userId={userId} />
       <div className="flex flex-wrap justify-between gap-2">
         <label className="flex items-center gap-2">
           <input

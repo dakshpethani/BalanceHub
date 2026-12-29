@@ -1,5 +1,36 @@
 # REST API contract (v1 and proposals)
 
+## 2026-12-27 · Account delivery mode
+
+`POST /api/v1/auth/recovery/mode` takes no body or user identity. Like other auth POSTs it requires an allowed Origin and `X-BalanceHub: 1`. Invalid origin or missing header returns 403. Success returns 200 and `Cache-Control: no-store` with only `{"mode":"email"}`, `{"mode":"test"}` or `{"mode":"disabled"}`. The response reflects smtp-inbox, local-inbox or neither respectively. It discloses no provider settings, account status or codes. It performs no lookup or send and consumes no recovery attempt.
+
+Request and confirmation contracts are unchanged. For syntactically valid addresses outside the test allowlist, local-inbox applies its request limits and returns the same empty 204 without issuing a challenge. Email mode accepts normal registered addresses. Account existence and provider delivery are never reported by the request endpoint.
+
+## 2026-12-27 · Registered email delivery
+
+GET /api/v1/notifications/email-preferences returns {"enabled":false} by default. PATCH the same route with exactly one boolean enabled field to update your own setting. Both require a bearer session with application access. The acting account comes from authentication. Invalid bodies, including extra address or user fields, return 400. Anonymous access returns 401. Verification policy still applies. There is no arbitrary email submission endpoint.
+
+Registration with smtp-inbox queues a combined welcome and verification code. Manual resends and password resets remain independent of activity preferences. A 201 or 204 acknowledges the application action, not provider acceptance or inbox receipt.
+
+## 2026-12-27 · Account security
+
+Recovery and verification routes and response schemas are unchanged. SMTP 204 acknowledges persisted work only. The queue admits up to 64 pending jobs across workers. A new request supersedes previous pending work for that address and purpose. Each send attempt issues a fresh code that invalidates the previous one. Use the most recently issued code, or request another if email arrived out of order. Confirmation cancels relevant queued work. No lost-inbox recovery API has been approved.
+
+## 2026-12-26 · Account recovery development branch
+
+Registration, login and refresh user objects and GET/PATCH /users/me profiles include booleans emailVerified and verificationRequired. When real email delivery is enabled, all accounts including existing accounts must verify before accessing financial features. Sign-in, sign-out, refresh, account profile, recovery and verification remain available. Unverified sessions cannot access connections, notifications, activity or financial endpoints. Verification unlocks the current session on the next request. Password reset does not verify an address. Protected application requests from an authenticated unverified user return 403 when verificationRequired is true. Access JWTs require a sid matching a live session family. Older tokens without sid require refresh or sign-in.
+
+Either local-inbox or smtp-inbox adds these POST routes under /api/v1. Success returns 204 without a code or new session.
+
+| Route | Body | Authorization |
+| --- | --- | --- |
+| /auth/recovery/request | {email} | Trusted Origin and X-BalanceHub header. Same response for unknown addresses. |
+| /auth/recovery/confirm | {code,password} | Same origin checks and registration password policy |
+| /users/me/verification | Empty | Bearer |
+| /users/me/verification/confirm | {code} | Bearer matching the challenge owner |
+
+Invalid, used, superseded, expired or mismatched codes return 400. Throttling returns 429. Local delivery failures or a full SMTP queue return 503. SMTP request acceptance returns 204 regardless of account existence or later transport failure.
+
 **BalanceHub: Collaborative Expense Management System**
 
 Activity and per-connection activity include SETTLEMENT_DISPUTED for both participants, including when filtered by type. A dispute remains a terminal REJECTED settlement with disputed=true. The activity event status is DISPUTED. Monthly planning lists templates from their start month onwards. A template never reserves cash.
@@ -59,7 +90,7 @@ Implemented in MP-005. All four auth POSTs require an exact allowed Origin and X
 | POST /auth/refresh (cookie) | empty -> same login response | Rotate/revoke token family on reuse; enforce CSRF. |
 | POST /auth/logout (cookie) | empty -> 204 | Revoke session, expire cookie; may accept expired access token if valid refresh cookie. |
 | GET /users/me | {id,email,displayName,createdAt} | Only authenticated owner. |
-| PATCH /users/me | {displayName} -> profile | Email changes/password reset not MVP; no mass assignment. |
+| PATCH /users/me | {displayName} -> profile | Email changes and password resets excluded from profile PATCH; no mass assignment. |
 
 ## Connections
 

@@ -18,6 +18,19 @@ class NotificationController {
         return service.list(actor,unreadOnly,limit,cursor);
     }
 
+    @GetMapping("/email-preferences")
+    NotificationService.Preference preference(@AuthenticationPrincipal UUID actor) {
+        return service.preference(actor);
+    }
+
+    @PatchMapping("/email-preferences")
+    NotificationService.Preference preference(@AuthenticationPrincipal UUID actor,
+            @RequestBody tools.jackson.databind.JsonNode body) {
+        if (!body.isObject() || body.size()!=1 || !body.path("enabled").isBoolean())
+            throw new com.balancehub.auth.Problems.Failure(400,"VALIDATION_ERROR");
+        return service.preference(actor,body.get("enabled").asBoolean());
+    }
+
     @GetMapping("/unread-count")
     NotificationService.Snapshot snapshot(@AuthenticationPrincipal UUID actor) {
         return service.snapshot(actor);

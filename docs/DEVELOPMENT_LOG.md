@@ -311,3 +311,139 @@ The audit combines source review and local automation. It does not establish pro
 The owner approved a public initial snapshot on main using the configured Git identity. Created [dakshpethani/BalanceHub](https://github.com/dakshpethani/BalanceHub) and configured origin after confirming the remote had no refs. Git was already initialized locally. Reviewed 135 staged paths, including the empty secret placeholders in .env.example. Local credentials, backups, dependency directories, test artifacts and build output remain excluded. Added .gitattributes and set the Maven shell wrapper to executable with LF endings.
 
 This session is repository initialization only. Earlier no-remote and untracked-file notes are historical. No development branch, application changes, service restart or database operation. No tests rerun for this metadata-only change. Verify the published branch with git status -sb and git ls-remote origin refs/heads/main. Pending account recovery, email verification and CI work await a separate request.
+
+## 2026-12-26 · Account recovery development branch
+
+Implemented sandbox password recovery and email verification on feature/account-recovery. V11 adds challenges and verification status. Auth now checks live session families and reset revokes existing sessions. Added account screens, disposable inbox configuration, security tests and browser coverage. No real email, live migration, service restart, commit or push. The preserved database remains on V10.
+
+Changed the auth controllers, accounts, token and security classes, runtime guard, V11 SQL, Java tests, frontend account/session files and Playwright spec, sandbox Compose, frontend Dockerfile, smoke script, README and technical specifications.
+
+Maven -Dbrowser=true verify passed 31 tests with zero skips, failures or errors, including the Edge runner (10 browser cases passed). Restore verified 21 public tables and six triggers. All six performance targets passed. Frontend format:check and verify passed including lint, 21 unit tests, type checking and build. Test-PrivateStack.ps1 -Build passed V11, private networking, role, refresh and synthetic inbox checks. Production email and live V10 upgrade were intentionally untested.
+
+Next, review production delivery and recovery abuse controls before enabling any external transport. Keep local-inbox restricted to disposable tests. Do not start this branch against V10. Obtain separate approval and rehearse backup and restore before any persistent migration.
+
+## 2026-12-26 · Mandatory verification and SMTP development
+
+Local feature/account-recovery now supports opt-in SMTP delivery and verification for all accounts before application access in SMTP mode. V12 adds shared PostgreSQL throttles for request and confirmation attempts. The frontend gates access and the private test stack exercises verification with synthetic addresses. The owner requested local changes only pending real mail testing. No real email, credentials, persistent database operations, commit, push or deployment. The existing database stays on V10.
+
+Updated backend mail dependencies, auth, verification policy, security filter, runtime guard, V12 SQL, integration and mail tests, environment template, frontend account/session/navigation, Docker build, Edge test, sandbox Compose and smoke script, README and specifications. The initial migration draft failed the startup guard due to a direct DELETE grant. Replaced it on fresh disposable fixtures with a restricted cleanup function. The first loopback SMTP test used incorrect line endings. Fixed the fixture and reran it.
+
+Maven -Dbrowser=true verify passed 34 tests with no skips or failures, including the browser runner (10 Edge cases passed). Restore verified 22 tables and six triggers. All six performance checks passed. A subsequent targeted AccountDeliveryTest run passed all three mail tests including the added loopback STARTTLS refusal case. Frontend format:check and verify passed lint, 21 tests, type checking and build. Test-PrivateStack.ps1 -Build passed V12, restricted role, network isolation, unverified 403, verification, financial reads, refresh and local recovery delivery. No real provider or successful SMTP TLS exchange tested.
+
+Next, arrange an approved mail provider, sender and controlled recipient for a disposable V12 delivery test following DEPLOYMENT.md. Check SMTP egress, actual receipt, delivery failures and proxy IP handling. Review the in-memory queue and support for users without inbox access. Do not point this branch at V10. Persistent migration requires separate approval and a fresh backup and restore rehearsal.
+
+## 2026-12-26 · End-of-day checkpoint
+
+All remaining work is pending. The owner requested a local commit on feature/account-recovery. Publication and persistent changes remain deferred. See [the pending checklist](ROADMAP.md#pending-work). Updated ROADMAP.md, PROJECT_STATUS.md, HANDOFF.md and this log. Reviewed the branch contents and empty SMTP placeholders. No tests rerun for this documentation and Git checkpoint. The verification results and limitations above still apply.
+
+Next, arrange an approved sender and controlled recipient for an SMTP test on disposable V12 PostgreSQL. Follow DEPLOYMENT.md. Keep the existing V10 instance and services untouched.
+
+## 2026-12-27 · Account security
+
+On feature/account-recovery after fecf4c5, V13 adds persistent SMTP requests, retry leases, restricted expired-session cleanup and runtime privilege checks. Account endpoints trust forwarded IPs only from explicitly configured peers. The [lost-inbox recovery proposal](RECOVERY_CODES_PROPOSAL.md) is for review only. No recovery-code feature, external mail, persistent migration, commit or push. V10 remains untouched.
+
+Changed backend auth controllers, delivery and session handling, client IP resolution, maintenance scheduler, application configuration and startup guard, V13 SQL, Java tests, .env.example, private-stack smoke script, README and account security, database, API, testing, deployment, decision and roadmap documents.
+
+Docker was initially offline. After starting Docker Desktop, all five focused tests passed. Maven -Dbrowser=true verify passed 37 tests with no skips or failures, including the browser runner (10 Edge cases passed). All six performance targets passed. Restore verified 23 tables and six triggers. Test-PrivateStack.ps1 -Build passed private V13 checks including verification and restricted reads. Frontend verify passed lint, 21 tests, type checking and build. format:check and git diff --check reported the pre-existing trailing space in frontend/src/expenses/Expenses.tsx line 118. That owner edit is preserved. Interrupted delivery was simulated by abandoning a committed lease. Real SMTP, process restart and the public proxy path were not tested.
+
+Next, wait for the owner to configure the four BH_SMTP settings locally and explicitly authorize a controlled recipient. Then test STARTTLS, receipt, retry, verification and password reset on disposable V13 only, following DEPLOYMENT.md. Review the recovery-code design before implementation. Do not point this branch at V10 or publish without separate approval.
+
+## 2026-12-27 · Controlled SMTP acceptance
+
+The owner approved a single controlled verification and reset test to the configured sender only. Moved the four SMTP settings from the tracked example into ignored .env and restored blank placeholders. Neither the index nor HEAD had populated SMTP fields. SmtpSmokeIT passed Maven verify on disposable V13 PostgreSQL (one test, zero failures, errors or skips). The provider accepted both messages using required STARTTLS. The test consumed codes in memory, verified wallet denial then access, and confirmed that password reset revoked the session, rejected the old password and accepted the new one. No live database changes, commit or push. The full suite was not rerun for this test-only addition.
+
+Confirm inbox receipt of both messages with the owner without collecting codes. Do not resend without fresh approval. The recovery-code proposal and real proxy review remain pending. Keep the V10 database and existing services untouched.
+
+Updated .env.example, SmtpSmokeIT, TESTING, ROADMAP, PROJECT_STATUS and HANDOFF. The generated test reports contained neither the sender address nor SMTP password. Existing Expenses.tsx whitespace remains untouched.
+
+## 2026-12-27 · Inbox receipt confirmed
+
+The owner confirmed receipt of both messages from the controlled SMTP test. Updated ROADMAP, HANDOFF and PROJECT_STATUS. No resend or test rerun was needed. Next, review the lost-inbox recovery proposal before implementation.
+
+## 2026-12-27 · Registered email delivery
+
+Implemented registered-user email delivery locally on feature/account-recovery. V14 reuses committed notifications as the activity outbox. A single opt-in preference covers connection requests, shared expenses, settlement requests and confirmations, payment reminders and budget alerts. Registration queues a welcome and verification email. Verification and recovery use the registered address independently of activity consent. BH_SMTP_FROM remains the sender only. Gmail SMTP and Resend HTTPS are optional under smtp-inbox. No live email, persistent migration, service change, commit or push in this task.
+
+Updated auth and notification services, provider configuration, security matchers, migration, startup guard, private-stack version check, notification preference UI, account verification flow, Playwright configuration and tests. Replaced the sender-only smoke harness with RegisteredMailTest. Updated README, environment template and affected specifications, roadmap, status and handoff.
+
+Six focused tests passed. Initial parallel Edge execution timed out in account, recovery and offline cases. With one isolated browser worker and unchanged assertions, Maven -Dbrowser=true verify passed 39 tests with zero failures, errors or skips and 10 Edge cases passed. All six performance targets passed and restore verified 23 tables and six triggers. Test-PrivateStack.ps1 -Build passed with disposable V14 and local inbox. Frontend verify passed lint, 21 tests, TypeScript and build. format:check still flags the pre-existing trailing space in Expenses.tsx at line 118. The four edited frontend files passed formatting. No live Gmail or Resend test.
+
+Next, review the lost-inbox recovery proposal and arrange separately authorized provider testing before rollout. Check actual proxy behavior, provider failure handling and load. SMTP can duplicate a message after an ambiguous acceptance. Keep V10, its volume and host port untouched. This branch requires V14. Do not publish or migrate the preserved database without approval.
+
+## 2026-12-27 · Local sandbox run
+
+Started the isolated V14 stack with Test-PrivateStack.ps1 -Build -Interactive at http://127.0.0.1:5196. Project bhcheck6cc7b71cffb6 was left running at handoff. Database, API and frontend reported healthy. Verification gate, planning, dashboard, wallet, notification count, refresh and local inbox checks passed. No persistent migration, real email or full test rerun. Next, check whether the sandbox is still running before starting another. Use only synthetic accounts and stop the sandbox through its interactive prompt when finished.
+
+## 2026-12-27 · Preserved database V14 upgrade
+
+Owner-authorized local upgrade completed on 2026-12-27. The preserved balancehub database on PostgreSQL 17.12, balancehub-db, balancehub_data, 127.0.0.1:5435 had V1 through V10 only. The new guard referenced account_challenges before V11 had run. All ten required security and delivery objects were absent. The read-only startup check blocked V10 with all four pending script names and all ten missing objects. The dedicated --migrate process applied V11 account_challenges, V12 account_rate_limits, V13 account_delivery_and_session_cleanup and V14 notification_email as balancehub_migration. No existing SQL file changed.
+
+Fresh full backup backups/balancehub-v10-20261227T080041902Z.dump.dpapi (126246 bytes, Windows CurrentUser DPAPI) was decrypted and restored into a disposable PostgreSQL 17 instance before the live upgrade. Rehearsal and live comparisons matched row counts and sorted record digests across all 20 original application tables, excluding only new columns. Expense, share, settlement, ledger and wallet amount totals matched in paise. Live checks found 4 users, 27 ledger entries and 32 wallet transactions. All 14 Flyway checksums match packaged and source SQL with zero failed or pending entries. All 23 public tables and four public functions belong to balancehub_migration. Both cleanup functions have fixed search paths and no PUBLIC execution. Six security triggers and the complete runtimeDatabaseGuard passed using balancehub_app. No runtime DDL or direct DELETE grant.
+
+The previous startup had failed and no listener was present. Started the verified Java 21 API on 127.0.0.1:8080 with dev,smtp-inbox, PID 31960 at launch. Direct health returned UP and anonymous wallet and planning returned 401. No live account delivery jobs or pending notification emails were present. Maven verify reported 39 tests, zero errors or failures, one browser runner skipped. Separately, ControlledMailIT passed on disposable PostgreSQL for the approved recipient. Provider accepted verification, one synthetic budget alert and password reset. The test consumed codes in memory and verified access, session revocation, old password rejection and new login. Inbox receipt not independently verified. No synthetic account was added to the preserved database.
+
+The first isolated restore matched, but launching Java failed because four java.exe paths were returned. Selected Java 21 and repeated the full protected backup and rehearsal before migration. A later Windows listener enumeration missed the socket. A direct TCP probe confirmed PID 31960 and was added to the duplicate-start check. Added BalanceHub-Local.ps1, Start-Backend.ps1, Update-Database.ps1, the --check-runtime entry point and ControlledMailIT. Updated README, database, security, local runbook, roadmap and status documents.
+
+Next, confirm inbox receipt without requesting codes. Do not resend without fresh approval. Check health before restarting, use scripts/Start-Backend.ps1 -SmtpInbox -CheckOnly and never repeat V1 through V14. The 5196 sandbox has separate disposable accounts. Keep future signed-in tests isolated. Preserve existing changes including Expenses.tsx. No commit or push.
+
+## 2026-12-27 · Login and password recovery
+
+Login at http://127.0.0.1:5173/login now opens a dedicated /login/recovery flow with separate request, reset and success screens. The host frontend was offline while port 5196 served the previous local-inbox UI. The sandbox cannot deliver real mail. Started Vite on 5173 targeting the healthy dev,smtp-inbox API on 8080. Confirmed Gmail configuration presence without revealing secrets. Rebuilt only the 5196 sandbox frontend and verified unchanged sandbox API and DB container IDs. The v4 PWA shell caches public offline assets and uses network-first authentication navigation. No evidence of a cached private form. No real sends or persistent data changes in this task.
+
+Updated Account.tsx, AccountActions.tsx, Recovery.tsx, main.tsx, style.css, the recovery browser spec and project documentation.
+
+Maven -Dbrowser=true verify passed 39 tests without skips, including the Edge runner with 10 passing cases. Covered simulated recovery, expiry, single use, previous session revocation, password confirmation, cooldown and sign-in. All six performance checks and the 23-table restore passed. An additional Edge check initially intercepted Vite source modules. Narrowing the mock to /api/v1/** verified 320px and 1280px layouts, cancellation and double-click prevention. Frontend verify passed lint, 21 tests, TypeScript and build. format:check reports only the pre-existing trailing space at Expenses.tsx line 118.
+
+Use port 5173 for registered accounts and 5196 only for synthetic testing. Verify active ports before restarting. Do not repeat migrations. External delivery was not authorized for this run. Preserve existing owner edits.
+
+## 2026-12-27 · Recovery mode follows the connected API
+
+Reproduced the Vite test-only guard on 5196 with Edge before changes. The host site on 5173 reached the reset step with the same intercepted request. The owner approved POST /api/v1/auth/recovery/mode and one real recovery email to a separate approved mailbox on disposable PostgreSQL. Replaced the build flags with a no-store response under existing auth POST rules. Sandbox requests outside the synthetic allowlist cannot create a challenge. Email requests retain the committed queue, registered recipient lookup, generic response, limits, expiry and single-use checks.
+
+Changed backend auth AccountController, VerificationPolicy, AccountActions and AccountDelivery. Updated BalanceHubApplicationTest, AccountDeliveryTest, RegisteredMailTest and ControlledMailIT. Added frontend/src/api/delivery.ts and updated Recovery.tsx, Account.tsx, AccountActions.tsx, e2e/recovery.spec.ts, frontend/Dockerfile, compose.sandbox.yml, scripts/Test-PrivateStack.ps1 and .env.example. Updated README, API contract, decisions, security, frontend, local Docker guide, handbook, deployment, roadmap, testing, status and handoff.
+
+Frontend npm.cmd run verify passed lint, 21 tests, type checking and build. npm.cmd run format:check exited 1 only for the existing Expenses.tsx line 118 edit. Backend .\mvnw.cmd -B -ntp '-Dbrowser=true' verify exited 0 with 40 tests, no failures, errors or skips. Edge passed 11 cases. All six latency gates and isolated restore of 23 tables and six triggers passed. Test-PrivateStack.ps1 -Build -Port 5197 passed including test mode and file delivery. Updated the 5196 sandbox API and frontend without restarting its database. Temporary sandbox inbox files expired with the API container.
+
+Verified the existing backend PID and listener, all 14 checksums and runtime guard. Replaced the host API with dev,smtp-inbox and restarted Vite without mail flags. Verified health UP, email on 8080 and 5173, test on 5196, no-store responses, 403 with missing header or wrong origin and 401 for anonymous wallet. Edge at 320 and 1280 pixels verified the sandbox refusal, link, empty host input, one intercepted host submission, conditional status and no cached login/API data.
+
+Gmail accepted exactly one reset for the isolated V14 fixture. The owner confirmed Inbox receipt. The dedicated PowerShell wrapper returned 1, while the fresh recovery-only Surefire report showed one pass and zero transport failures. The test consumed the code in memory and verified revocation and login. Reproduced PowerShell NativeCommandError from a native warning using RegisteredMailTest with mocked mail. Running that test with ordinary warning handling exited 0. No external retry, real-account test writes, schema change, deployment, commit or push. Next check modes without sending and retain the existing V14 database.
+
+## 2026-12-28 · Startup and project progress
+
+Reviewed the branch, roadmap, existing verification reports and service state. Only the host frontend was down. Started Vite from frontend with BALANCEHUB_API_TARGET=http://127.0.0.1:8080 and npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort. Confirmed the existing BalanceHub API owned 8080 and health was UP. Home, login, recovery and /src/main.tsx returned HTTP 200. The no-send mode check returned email on 5173 and 8080 and test on 5196. Anonymous wallet returned 401 on each. Existing balancehub-db healthy with balancehub_data on 5435.
+
+Created docs/PROGRESS_REPORT.md and updated PROJECT_STATUS.md, HANDOFF.md and this log. No application changes, migrations, test mail, commit or push. Full Maven, frontend and private stack tests were not repeated for this operational check. git diff --check still flags the existing Expenses.tsx line 118 trailing space. Next, verify service state before restarting and review pending work with the owner.
+
+## 2026-12-28 · Temporary local sign-in without verification
+
+The owner reported missing mail. Before restart, 5173 and 8080 both returned email. Read-only aggregate checks found no recent account challenge or retained account delivery request and no matching error in the current log. Jobs are pruned after 15 minutes. In SMTP mode AccountActions.tsx opens a code field on Verify email without requesting a new code. The cause of the missing message is unproven.
+
+Confirmed the same packaged jar and BalanceHub API PID 26408 on 8080. Preflight and startup validated 14 migration checksums and the runtime guard. Ran Start-Backend.ps1 -Background without -SmtpInbox for this local session. API PID 29148 reported UP. Login 200, delivery disabled on 5173 and 8080, sandbox 5196 test, anonymous wallet 401 across all three. A disposable Compose run on 5198 with the dev profile confirmed emailVerified and verificationRequired both false, signed-in dashboard and wallet 200, wrong password 401 and zero queued emails. Removed only that isolated project.
+
+Updated PROJECT_STATUS, HANDOFF, PROGRESS_REPORT, LOCAL_DEV_DOCKER and DEVELOPMENT_LOG. No application, secret, live schema or verification record edits. No real messages or live sign-in tests. Full suites were not rerun for the profile switch. Restore SMTP on request using the documented launcher.
+
+## 2026-12-28 · Requested local rerun
+
+Restarted the verified BalanceHub API from PID 29148 to 19980 with Start-Backend.ps1 -Background and restarted Vite on 5173 targeting 8080. All 14 checksums and runtime checks passed. API health UP, login and entry module 200. Both paths reported disabled mode and anonymous wallet 401. Updated status, handoff and log only. No migration, test email or full test rerun. Keep verification paused until requested.
+
+## 2026-12-28 · Requested shutdown
+
+Matched both listeners to this checkout and stopped Vite PID 22072 and Java PID 19980. Loopback probes confirmed connection refused on 5173 and 8080. Left PostgreSQL and the test sandbox untouched. Updated the status, handoff and log. No application changes or test suite rerun. Await a start request.
+
+## 2026-12-29 - Restore Gmail on the host
+
+Verified the root mail settings and Gmail authentication over required STARTTLS. Restored a fresh encrypted backup in isolation before upgrading V14 to V15. Checked both host modes, added a frontend launcher, refresh session preflight and root Docker exclusions. Clarified which message to use and allowed entry of an existing reset code without another request. The owner confirmed verification, reset and login with fresh messages. Both challenges were consumed and all earlier refresh sessions revoked. Gmail accepted the change notice. Initial browser runs encountered overlapping builds and interrupted session restoration. Waited for the loaded profile before navigating again. Maven verify with -Dbrowser=true passed 40 tests and 11 browser cases. Frontend format:check and verify passed with 21 unit tests. The isolated private stack build passed. Mocked activity mail covered connections, shares, settlement requests, confirmations, reminders, budget alerts and opt-out. No commit or push.
+
+## 2026-12-29 - Dynamic mail recipients and GitHub preparation
+
+Recovery now normalizes addresses before validation, matching registration. No hardcoded test recipient was found. Three separate verification jobs reached SMTP acceptance. A skipped recovery request preceded registration. The owner reported receipt without identifying which three mailboxes were tested. Individual confirmation for the intended trio remains unverified. Eight targeted Maven tests passed, including three synthetic accounts, cross-account verification rejection, reset isolation, cooldown and replay checks.
+
+## 2026-12-29 - Gmail HTTPS transport
+
+Added Gmail API transport for registered account and opted-in activity mail. Production selects gmail-api over HTTPS using offline OAuth, with no SMTP or test fallback. Local development retains SMTP. Added synthetic production Compose startup, mock HTTP transport and configuration tests, and an offline configuration and optional OAuth-only probe. Maven verify passed 45 tests with the browser method skipped in that run. The separate browserFlow verify then passed all 11 Playwright cases. The OAuth probe rejected missing settings and passed a synthetic token response. The five required API settings were absent from the local root .env. The isolated file inbox stack and production-profile Docker startup passed on disposable V15 PostgreSQL. Docker used synthetic settings. The existing host API uses the prior SMTP build. No real Gmail API submission, deployment or GitHub publication occurred.
+
+## 2026-12-29 - Live Gmail API checks
+
+Moved Gmail OAuth settings from the tracked example into the ignored root .env, restored empty example credentials and checked the staged diff and reachable Git history for the supplied secrets. No matches. Google returned gmail.send only on repeated refreshes. The External Testing grant reported about seven days remaining, expiring around 2027-01-05. The host database was healthy with all 15 checksums and runtime guard passing. Restarted the identified BalanceHub host only. The API selected gmail-api with dev,smtp-inbox and both 8080 and 5173 reported email. An authorized recovery request through Vite produced a challenge and first-attempt Gmail API acceptance. The reset was consumed, earlier refresh sessions revoked and a password-change notice accepted. Frontend formatting, 21 tests, production build and private Compose configuration passed. Prepared the inactive Vercel template and deployment checklist. No public deployment.
+
+The owner ended live testing after confirming recovery receipt for two authorized mailboxes. Both recovery jobs matched different registered users and Gmail API accepted each on attempt one. The first code was consumed and Gmail accepted the password-change notice. The owner reported login and verification success, but the last database snapshot did not corroborate a post-reset login for the first account or new verification for the second. No third recipient, fresh registration, resend or opted-in activity delivery was verified with Gmail API. No mail warnings or errors were observed. Google reported an estimated refresh grant expiry of 2027-01-05 13:01 UTC. The no-send probe now reports grant lifetime. No more live sends requested.

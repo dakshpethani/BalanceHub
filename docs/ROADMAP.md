@@ -1,8 +1,49 @@
 # Development roadmap
 
+## Pending work
+
+Updated 2026-12-27. Unchecked items remain open. Optional enhancements are outside the committed release scope.
+
+### Account security and rollout
+
+- [x] Test STARTTLS, SMTP acceptance, verification and password reset on disposable V13.
+- [x] Owner confirmed both emails reached the controlled inbox on 2026-12-27.
+- [x] Persist SMTP requests, retry failures and recover interrupted leases on the disposable database.
+- [x] Add registered-recipient verification and recovery, one activity email preference, V14 notification delivery and optional Resend support with mocked tests.
+- [x] Select delivery mode from the running backend. Owner confirmed Inbox receipt for one controlled V14 Gmail reset on disposable PostgreSQL.
+- [ ] Before release, review delivery metrics and validate the chosen provider on approved inboxes, including activity messages.
+- [x] Restrict forwarded client IPs to explicit proxy peers and clean expired sessions automatically.
+- [ ] Verify the real proxy path and SMTP failure behavior with an approved provider. Check delivery throughput under load.
+- [ ] Review the [lost inbox proposal](RECOVERY_CODES_PROPOSAL.md) before implementation.
+- [x] 2026-12-27. Owner authorized the live V10 to V14 upgrade. Encrypted backup, isolated restoration, migration, grants and runtime checks passed.
+- [ ] Publish the local feature branch only after approval.
+
+### Application development
+
+- [ ] Extend group administration, financial analytics and reports.
+- [ ] Profile and optimize large transaction histories.
+- [ ] Add opt-in push notifications.
+- [ ] Complete privacy and account management controls, accessibility review and physical mobile device testing.
+
+### Infrastructure and release
+
+- [ ] Schedule the persistent private-network switch separately from the tested disposable Docker stack.
+- [ ] Phase 7. GitHub Actions, branch checks, Trivy scans and GHCR publication.
+- [ ] Phases 8–9. Approved Vercel and Render rollout, automated deployment and rollback.
+- [ ] Phases 10–11. Minikube, Argo CD, Prometheus, Grafana, logging, alerts and independent security review.
+- [ ] Phase 12. Approved six-person pilot, feedback fixes and final project documentation.
+
+### Optional enhancements
+
+- [ ] Consider weighted splits, debt simplification, advanced reminders, WebSocket updates and expanded financial exports.
+
+## 2026-12-26 · Account recovery development branch
+
+MP-019 includes an optional SMTP adapter and mandatory verification for all accounts in SMTP mode. Provider testing, persistent migration, release and privacy review remain open.
+
 **BalanceHub: Collaborative Expense Management System**
 
-Phases 1–6 have reached the local synthetic milestone. V10 is also applied to the existing local database. Keep synthetic tests disposable. Phase 7 is next on authorization. See [status](PROJECT_STATUS.md) for checks and limits.
+Phases 1–6 have reached the local synthetic milestone. V14 is applied to the existing local database. Keep synthetic tests disposable. Phase 7 is next on authorization. See [status](PROJECT_STATUS.md) for checks and limits.
 
 ## Current sequence · 2026-12-26
 

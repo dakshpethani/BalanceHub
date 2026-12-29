@@ -1,5 +1,49 @@
 # Test strategy and definition of done
 
+## 2026-12-27 · Recovery mode and delivery
+
+Use the [no-send mode check](LOCAL_DEV_DOCKER.md#check-the-exact-origin-without-sending-mail) on ports 5173 and 8080. The disposable stack asserts test mode on its proxy before creating any synthetic account. Automated coverage includes the auth header and origin rules, a registered address outside the local allowlist, generic 204 responses, mock SMTP delivery, disabled and unknown modes, and changing modes on an open browser tab. The Edge runner checks the local inbox workflow end to end. No provider credentials are needed.
+
+ControlledMailIT has a separate single-message option. **Only with fresh authorization for one recovery email** use a dedicated Windows PowerShell process at the repository root, with the approved sender in ignored .env. This test imports the SMTP settings into that process only. It creates an existing account fixture in empty disposable PostgreSQL, checks email mode, sends at most one reset to the approved separate mailbox, consumes the code in memory and checks session revocation and login. Only the mailbox owner can confirm receipt. Never copy a code into chat or a report.
+
+```powershell
+. .\scripts\BalanceHub-Local.ps1
+if ((Get-BalanceSetting BH_SMTP_HOST) -ne 'smtp.gmail.com') { throw 'Check Gmail host' }
+foreach ($key in 'BH_SMTP_HOST','BH_SMTP_USER','BH_SMTP_FROM','BH_SMTP_PASSWORD') {
+    [Environment]::SetEnvironmentVariable($key, (Get-BalanceSetting $key), 'Process')
+}
+$address = Read-Host 'Approved separate test address' -AsSecureString
+$env:BH_TEST_RECIPIENT = [Net.NetworkCredential]::new('', $address).Password.Trim().ToLowerInvariant()
+Set-Location backend
+.\mvnw.cmd -B -ntp '-Dtest=ControlledMailIT' '-Dbalancehub.controlledMail=recovery-only' test
+if ($LASTEXITCODE) { throw 'Inspect the current Surefire report before any further action' }
+```
+
+Close the dedicated process. Do not redirect native stderr into a terminating PowerShell pipeline. If a wrapper exits unexpectedly, inspect the timestamp, test counts and provider acceptance markers in the local Surefire report before concluding that delivery failed. Never retry an external test without approval.
+
+## 2026-12-27 · Preserved database V14 upgrade
+
+The older balancehub.controlledMail=approved option requires explicit approval for all three messages. It allows one verification, one synthetic activity alert and one reset for the separate address. Never use it for a recovery-only check. The test is outside standard test selection. Normal tests remain mocked.
+
+
+## Registered recipient tests
+
+RegisteredMailTest uses the smtp-inbox account workflow with a mock transport and three synthetic accounts. It replaces the prior sender-only smoke harness. No recipient or external provider credentials are required. AccountDeliveryTest exercises recipient validation, the Resend request builder and loopback SMTP refusal. BalanceHubApplicationTest checks authenticated preferences, committed and rolled-back notifications, concurrency, failures and deduplication. The Edge account flow persists and reloads the activity switch. Run Maven verify with -Dbrowser=true and the disposable private stack.
+
+The isolated Playwright runner uses one worker to reduce contention on the shared local API. The two-user scenarios still use separate browser contexts and the backend suite still races concurrent requests.
+
+## 2026-12-27 · Account security
+
+Run durableDeliveryAndSessionPruning with AccountDeliveryTest to exercise concurrent claims, simulated transport errors, interrupted worker leases, timeout recovery, retry exhaustion, private session cleanup and proxy header handling. The worker interruption case abandons a committed lease and advances its due time on the disposable database. It does not restart a real SMTP process. The isolated private stack expects V14. Never put live provider credentials in test fixtures.
+
+## 2026-12-26 · Verification and recovery
+
+The disposable private stack enables balancehub.require-verification with local-inbox and verifies a 403 before confirming a synthetic code, then checks authenticated reads. The Edge recovery case simulates the policy flag in browser responses. Java integration checks actual authorization and concurrent limits. Mail tests validate message construction, address restrictions and profile conflicts without contacting a provider.
+
+## 2026-12-26 · Account recovery development branch
+
+From backend run .\mvnw.cmd -B -ntp '-Dbrowser=true' verify with Docker and Edge available. The runner enables local-inbox and passes a per-run ignored inbox path to Playwright. The browser signs in, verifies, signs out, resets and signs in again. scripts/Test-PrivateStack.ps1 -Build checks Docker sandbox delivery without printing codes. Never point these tests at the preserved database.
+
 **BalanceHub: Collaborative Expense Management System**
 
 Budget regression coverage includes ₹500 personal spending, a ₹400 share on a ₹1,000 purchase, a payer with zero allocation, a ₹200 share paid by a friend, tracked and untracked bills, approval alerts, pending, cancelled, rejected, disputed and reversed shares, partial and full settlements and bilateral browser totals. Assert original-month attribution and unchanged wallet and ledger outcomes.
@@ -127,3 +171,9 @@ Each browser-enabled verification shares one API and loopback address. The Java 
 Frontend npm.cmd run format:check and npm.cmd run verify passed lint, 21 unit tests, type checking and Vite production build. Backend .\mvnw.cmd -B -ntp -Dbrowser=true verify passed 29 tests with zero failures, errors or skips, including the browser harness with nine Edge scenarios. Six synthetic latency checks passed. PostgreSQL dump and restore matched 20 public tables and all six history/provisioning triggers. The focused two-test run also passed. scripts/Test-PrivateStack.ps1 -Build verified all three health checks, SPA fallback, role separation, private ports, registration, login, token refresh and four protected reads. Interactive pause was not exercised.
 
 Run the isolated stack using the command in LOCAL_DEV_DOCKER without -Interactive for automated checks. The launcher generates a fresh project and credentials and cleans up only that project. Use synthetic data. The default docker-compose.yml remains reserved for the original V8 setup.
+
+## Dynamic recipient checks
+
+Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Show-MailStatus.ps1` on the developer host. This read-only local admin view groups retained account jobs by anonymous mailbox number. Numbers apply to one snapshot only. Match by request time in India. The queue keeps only the latest request per mailbox and purpose. Challenge state is current, not historical. ACCEPTED records provider submission, not receipt. A recovery request before registration cannot generate a challenge for a future account. Wait for the 60-second cooldown and request again after registration. Never share codes.
+
+RegisteredMailTest queues three registrations before collecting mail, checks normalized recovery addresses, rejects cross-account verification, confirms that a reset leaves the other password intact, and checks replay denial. Run this with disposable PostgreSQL and the mock transport.

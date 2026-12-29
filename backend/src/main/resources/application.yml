@@ -1,6 +1,15 @@
+balancehub:
+  mail:
+    provider: ${BH_EMAIL_PROVIDER:${BH_MAIL_PROVIDER:}}
 server:
+  forward-headers-strategy: none
   port: ${PORT:8080}
 spring:
+  profiles:
+    default: dev,smtp-inbox
+    group:
+      dev: smtp-inbox
+      prod: smtp-inbox
   application:
     name: balancehub
   jpa:

@@ -10,7 +10,7 @@ Project owner: Daksh Pethani. Project: BalanceHub, a mobile-first PWA for bidire
 
 ## Active database boundary
 
-The existing local database was upgraded to V10 with owner authorization. Normal startup uses balancehub_app. Keep synthetic tests disposable. Do not repeat migration setup. Run scripts/Test-PrivateStack.ps1 -Build for an isolated private network check. Keep the original docker-compose.yml, balancehub_data and host port 5435 untouched. See docs/LOCAL_DEV_DOCKER.md for the sandbox instructions.
+The existing local database was upgraded to V15 with owner authorization on 2026-12-29. Normal startup uses balancehub_app. Keep synthetic tests disposable. Do not repeat migration setup. Run scripts/Test-PrivateStack.ps1 -Build for an isolated private network check. Keep the original docker-compose.yml, balancehub_data and host port 5435 untouched. See docs/LOCAL_DEV_DOCKER.md for the sandbox instructions.
 
 ## Mandatory session startup (including every resumed or fresh session)
 
